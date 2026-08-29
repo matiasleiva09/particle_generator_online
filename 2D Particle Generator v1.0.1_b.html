@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Particle Sprite Generator — Matías Leiva</title>
+  <style>
+
+/* ── Layout ──────────────────────────────────────────────────── */
+
+
+/* ── Reset y base ────────────────────────────────────────────── */
+
+*{box-sizing:border-box;margin:0;padding:0;}
+
+  /* Reset y base */
+  
+/* ── Reset y layout base ──────────────────────────────── */
+html,body{margin:0;padding:0;}
+body{font-family:system-ui,sans-serif;background:#111;color:#ddd;}
+
+/* ── Layout principal: sidebar + main ───────────────────────── */
+
+  /* Contenedor principal flex-row */
+  
+/* ── Contenedor principal: sidebar | main (flex row) ─── */
+.app{display:flex;flex-direction:row;min-height:100vh;}
+
+  /* Sidebar scrolleable izquierdo */
+  
+/* ── Sidebar izquierdo: scrollea verticalmente ─────────── */
+.sidebar{width:200px;min-width:200px;max-width:200px;flex-shrink:0;border-right:1px solid #333;padding:8px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;overflow-x:hidden;position:sticky;top:0;max-height:100vh;scrollbar-width:thin;scrollbar-color:#333 transparent;}
+
+  /* Área derecha: canvas + panel inferior */
+  
+/* ── Área derecha: canvas + panel inferior ──────────────── */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;}
+
+  /* Canvas de simulación */
+  
+/* ── Canvas de simulación de partículas ──────────────────── */
+.canvas-area{background:#0a0a0f;display:flex;align-items:center;justify-content:center;min-height:400px;justify-content:center;}
+#simCanvas{display:block;}
+.panel{border-top:1px solid #333;padding:8px 12px;display:flex;flex-direction:column;gap:6px;}
+.sec{font-size:9px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-bottom:1px;}
+
+/* ── Botones de efectos ──────────────────────────────────────── */
+
+/* ── Grilla de botones de efectos ────────────────────────── */
+.effect-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px;}
+
+  /* Botones de efectos */
+  
+/* ── Botón de efecto individual ──────────────────────────── */
+.eb{padding:4px 3px;font-size:9px;border:1px solid #333;border-radius:4px;cursor:pointer;background:#1a1a1a;color:#ccc;text-align:center;line-height:1.2;}
+.eb:hover{background:#222;}
+.eb.active{background:#1a1a2e;color:#a89cff;border-color:#6c63d5;}
+
+/* ── Controles (sliders, selects, labels) ────────────────────── */
+
+  /* Filas de parámetro (slider + label) */
+  
+/* ── Fila de parámetro: label + slider/input ─────────────── */
+.pr{display:flex;flex-direction:column;gap:2px;}
+.pr label{font-size:10px;color:#888;display:flex;justify-content:space-between;}
+.pr input[type=range]{width:100%;}
+.pr input[type=color]{width:100%;height:22px;border-radius:4px;border:1px solid #333;cursor:pointer;}
+.pr select{font-size:10px;padding:3px 4px;border-radius:4px;border:1px solid #333;background:#1a1a1a;color:#ddd;width:100%;}
+.color-row{display:grid;grid-template-columns:1fr 1fr;gap:3px;}
+.color-swatch{display:flex;flex-direction:column;gap:2px;}
+.color-swatch label{font-size:9px;color:#888;}
+.color-swatch input{width:100%;height:20px;border-radius:3px;border:1px solid #333;cursor:pointer;}
+
+/* ── Barra de herramientas y botones ─────────────────────────── */
+
+/* ── Barra de herramientas (Capturar, Limpiar, Exportar) ─── */
+.toolbar{display:flex;gap:5px;align-items:center;flex-wrap:nowrap;}
+
+  /* Botón primario (capturar/exportar) */
+  
+/* ── Botón primario (morado) ──────────────────────────────── */
+.btn-p{padding:4px 10px;font-size:11px;border-radius:5px;border:1px solid #6c63d5;background:#1a1a2e;color:#a89cff;cursor:pointer;font-weight:500;white-space:nowrap;}
+.btn-p:hover{background:#22225a;}
+.btn-p:disabled{opacity:.4;cursor:default;}
+
+  /* Botón secundario (limpiar) */
+  
+/* ── Botón secundario (neutro) ───────────────────────────── */
+.btn-s{padding:4px 10px;font-size:11px;border-radius:5px;border:1px solid #333;background:transparent;color:#ccc;cursor:pointer;white-space:nowrap;}
+.btn-s:hover{background:#222;}
+
+  /* Barra inferior: controles + frames + preview */
+  
+/* ── Barra inferior: controles exportación + frames ──────── */
+.bottom-bar{border-top:1px solid #333;background:#0d0d0d;flex-shrink:0;}
+
+  /* Controles de exportación en barra inferior */
+  
+/* ── Controles de exportación en fila horizontal ────────── */
+.export-controls{display:flex;flex-direction:column;gap:0;border-bottom:1px solid #222;}
+.export-row{display:flex;align-items:center;gap:6px;padding:4px 10px;flex-wrap:nowrap;overflow-x:auto;}
+.export-group{display:flex;align-items:center;gap:3px;flex-shrink:0;}
+.export-label{font-size:9px;color:#666;text-transform:uppercase;white-space:nowrap;}
+.export-val{font-size:10px;color:#aaa;min-width:16px;}
+
+/* ── Área de frames capturados y preview ─────────────────────── */
+
+  /* Fila de thumbnails de frames capturados */
+  
+/* ── Fila de thumbnails de frames capturados ─────────────── */
+.frames-row{display:flex;gap:4px;overflow-x:auto;padding:4px 10px;background:#0a0a0a;min-height:50px;max-height:50px;align-items:center;}
+
+/* ── Thumbnail individual de frame ───────────────────────── */
+.ft{width:38px;height:38px;background:#0a0a0f;border-radius:3px;border:1px solid #333;flex-shrink:0;position:relative;overflow:hidden;}
+.ft canvas{display:block;width:38px;height:38px;}
+.ft .fn{position:absolute;bottom:2px;right:3px;font-size:9px;color:rgba(255,255,255,.4);}
+
+/* ── Barra de progreso ───────────────────────────────────────── */
+
+  /* Barra de progreso de captura */
+  
+/* ── Barra de progreso de captura ────────────────────────── */
+.pbar-wrap{display:none;flex-direction:column;gap:4px;}
+.pbar-track{height:3px;background:#222;border-radius:3px;overflow:hidden;}
+.pbar-fill{height:100%;width:0%;background:#6c63d5;border-radius:4px;transition:width .1s;}
+
+/* ── Preview del sprite sheet ───────────────────────────────── */
+
+  /* Vista previa del sprite sheet */
+  
+/* ── Preview del sprite sheet exportado ──────────────────── */
+.preview-wrap{display:none;flex-direction:column;gap:5px;}
+#previewCanvas{max-width:100%;max-height:120px;border-radius:4px;image-rendering:pixelated;border:1px solid #333;}
+
+/* ── Paneles de color (llama, dinámicos) ─────────────────────── */
+
+  /* Panel de colores de llama */
+  
+/* ── Panel de colores de llama (Fire/Candle) ─────────────── */
+.color-section{display:none;flex-direction:column;gap:6px;}
+.color-section.visible{display:flex;}
+.checker{background-image:linear-gradient(45deg,#555 25%,transparent 25%),linear-gradient(-45deg,#555 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#555 75%),linear-gradient(-45deg,transparent 75%,#555 75%);background-size:8px 8px;background-position:0 0,0 4px,4px -4px,-4px 0;}
+.bg-btns,.blend-row,.preset-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;}
+
+  /* Botones de preset/bg/blend */
+  
+/* ── Botones pequeños: fondo, blend mode, presets ── */
+.bg-btn,.blend-btn,.preset-btn{font-size:9px;padding:2px 5px;border-radius:4px;border:1px solid #333;background:transparent;color:#ccc;cursor:pointer;}
+.bg-btn.active,.blend-btn.active{border-color:#6c63d5;color:#a89cff;background:#1a1a2e;}
+
+  /* Área de drop de textura */
+  
+/* ── Área de drag & drop para textura de partícula ──────── */
+.tex-drop{border:1px dashed #444;border-radius:6px;padding:6px 8px;text-align:center;cursor:pointer;position:relative;}
+.tex-drop:hover{border-color:#6c63d5;}
+.tex-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+
+/* ── Preview de textura cargada ──────────────────────────── */
+.tex-preview{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #333;border-radius:6px;background:#0f0f0f;}
+.tex-preview img{width:26px;height:26px;object-fit:contain;border-radius:3px;background:#000;image-rendering:pixelated;}
+.tex-preview-info{flex:1;min-width:0;}
+.tex-preview-info span{font-size:10px;color:#888;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tex-remove{font-size:11px;padding:2px 7px;border-radius:4px;border:1px solid #333;background:transparent;color:#888;cursor:pointer;}
+
+  /* Panel de colores dinámicos por efecto */
+  
+/* ── Panel de colores dinámicos por efecto ───────────────── */
+.dyn-colors{display:none;flex-direction:column;gap:6px;}
+.dyn-colors.visible{display:flex;}
+
+  
+  
+</style>
+</head>
+<body>
+
+<div class="app">
+<div class="sidebar">
+
+<div style="display:flex;align-items:center;gap:6px;">
+  <div class="sec" style="margin:0;" data-i18n="language">Idioma</div>
+  <select id="langSelect" onchange="setLang(this.value)" style="flex:1;font-size:11px;padding:3px 6px;border-radius:6px;border:1px solid #333;background:#1a1a1a;color:#ddd;">
+    <option value="es">🇦🇷 Español</option>
+    <option value="en">🇬🇧 English</option>
+    <option value="pt">🇧🇷 Português</option>
+    <option value="zh">🇨🇳 中文</option>
+    <option value="ja">🇯🇵 日本語</option>
+  </select>
+</div>
+
+<div>
+  <div class="sec" data-i18n="fx_base">Efectos base</div>
+  <div class="effect-grid">
+    <button class="eb active" onclick="setEffect('smoke',this)" data-effect="smoke">💨 Humo</button>
+    <button class="eb" onclick="setEffect('fire',this)" data-effect="fire">🔥 Fuego</button>
+    <button class="eb" onclick="setEffect('sparks',this)" data-effect="sparks">✨ Chispas</button>
+    <button class="eb" onclick="setEffect('explosion',this)" data-effect="explosion">💥 Explosión</button>
+    <button class="eb" onclick="setEffect('rain',this)" data-effect="rain">🌧 Lluvia</button>
+    <button class="eb" onclick="setEffect('magic',this)" data-effect="magic">🔮 Magia</button>
+    <button class="eb" onclick="setEffect('candle',this)" data-effect="candle" style="grid-column:1/-1;">🕯 Vela</button>
+  </div>
+</div>
+
+<div>
+  <div class="sec" data-i18n="fx_d2">⚔️ Diablo II</div>
+  <div class="effect-grid">
+    <button class="eb" onclick="setEffect('d2FrozenOrb',this)" data-effect="d2FrozenOrb">🔵 Frozen Orb</button>
+    <button class="eb" onclick="setEffect('d2Blizzard',this)" data-effect="d2Blizzard">🌨 Blizzard</button>
+    <button class="eb" onclick="setEffect('d2Meteor',this)" data-effect="d2Meteor">☄ Meteor D2</button>
+    <button class="eb" onclick="setEffect('d2Nova',this)" data-effect="d2Nova">⚡ Nova</button>
+    <button class="eb" onclick="setEffect('d2ChargedBolt',this)" data-effect="d2ChargedBolt">🔱 Charged Bolt</button>
+    <button class="eb" onclick="setEffect('d2Hydra',this)" data-effect="d2Hydra">🐉 Hydra</button>
+    <button class="eb" onclick="setEffect('d2FrostNova',this)" data-effect="d2FrostNova">❄ Frost Nova</button>
+    <button class="eb" onclick="setEffect('d2Inferno',this)" data-effect="d2Inferno">🔥 Inferno</button>
+  </div>
+</div>
+
+<div>
+  <div class="sec" data-i18n="fx_skyrim">⚔️ Skyrim</div>
+  <div class="effect-grid">
+    <button class="eb" onclick="setEffect('skyFire',this)">🔴 Flames</button>
+    <button class="eb" onclick="setEffect('skyFrost',this)">🔵 Frostbite</button>
+    <button class="eb" onclick="setEffect('skyLightning',this)">⚡ Lightning</button>
+    <button class="eb" onclick="setEffect('skyHeal',this)">💛 Healing</button>
+    <button class="eb" onclick="setEffect('skyAlteration',this)">🔷 Alteration</button>
+    <button class="eb" onclick="setEffect('skySoulTrap',this)">💜 Soul Trap</button>
+    <button class="eb" onclick="setEffect('skyWard',this)">🛡 Ward</button>
+    <button class="eb" onclick="setEffect('skyNecro',this)">💀 Necro</button>
+  </div>
+</div>
+
+<div>
+  <div class="sec" data-i18n="fx_new">🌟 Nuevos</div>
+  <div class="effect-grid">
+    <button class="eb" onclick="setEffect('meteors',this)" data-effect="meteors">☄️ Meteoros</button>
+    <button class="eb" onclick="setEffect('snow',this)" data-effect="snow">❄️ Nieve</button>
+    <button class="eb" onclick="setEffect('ocean',this)" data-effect="ocean">🌊 Mar</button>
+    <button class="eb" onclick="setEffect('blood',this)" data-effect="blood">🩸 Sangre</button>
+    <button class="eb" onclick="setEffect('aura',this)" data-effect="aura">🔵 Aura</button>
+    <button class="eb" onclick="setEffect('waterjet',this)" data-effect="waterjet">💧 Chorro</button>
+    <button class="eb" onclick="setEffect('ringburst',this)" data-effect="ringburst">⭕ Ring Burst</button>
+    <button class="eb" onclick="setEffect('magma',this)" data-effect="magma">🌋 Magma</button>
+    <button class="eb" onclick="setEffect('waterfall',this)" data-effect="waterfall">🏔 Cascada</button>
+    <button class="eb" onclick="setEffect('divineRays',this)" data-effect="divineRays" style="grid-column:1/-1;">✨ Rayos Divinos</button>
+    <button class="eb" onclick="setEffect('plasmaArc',this)" data-effect="plasmaArc" style="grid-column:1/-1;">⚡ Plasma Arc</button>
+    <button class="eb" onclick="setEffect('supernova',this)" data-effect="supernova" style="grid-column:1/-1;">🌟 Supernova</button>
+    <button class="eb" onclick="setEffect('fiberOptic',this)" data-effect="fiberOptic" style="grid-column:1/-1;">🌸 Fibra Óptica</button>
+  </div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:4px;">
+  <div class="sec" data-i18n="texture">Textura partícula</div>
+  <div id="texDropWrap">
+    <div class="tex-drop" id="texDrop">
+      <input type="file" accept="image/*" id="texFileInput" onchange="onTexFile(this)">
+      <div style="font-size:11px;color:#888;pointer-events:none;" data-i18n="tex_drop">🖼 Arrastrá o clic<br><span style="font-size:10px;opacity:.6;">PNG, WebP…</span></div>
+    </div>
+  </div>
+  <div id="texPreviewRow" style="display:none;">
+    <div class="tex-preview">
+      <img id="texThumb" src="" alt="">
+      <div class="tex-preview-info"><span id="texName">—</span><span id="texSize">—</span></div>
+      <button class="tex-remove" onclick="clearTexture()">✕</button>
+    </div>
+  </div>
+  <div id="texControls" style="display:none;flex-direction:column;gap:6px;">
+    <div class="pr"><label>Opacidad <span id="texAlphaVal">100</span>%</label><input type="range" min="0" max="100" value="100" oninput="texAlpha=this.value/100;document.getElementById('texAlphaVal').textContent=this.value"></div>
+    <div class="pr"><label>Escala <span id="texScaleVal">1.0</span>×</label><input type="range" min="20" max="300" value="100" step="5" oninput="texScale=this.value/100;document.getElementById('texScaleVal').textContent=texScale.toFixed(1)"></div>
+    <div class="pr" style="flex-direction:row;align-items:center;gap:6px;"><label style="margin:0;" data-i18n="tex_rotate">Rotar con partícula</label><input type="checkbox" id="texRotate" checked></div>
+    <div>
+      <div style="font-size:10px;color:#888;margin-bottom:3px;">Blend mode</div>
+      <div class="blend-row">
+        <button class="blend-btn active" onclick="setBlend('source-over',this)">Normal</button>
+        <button class="blend-btn" onclick="setBlend('lighter',this)">Add</button>
+        <button class="blend-btn" onclick="setBlend('screen',this)">Screen</button>
+        <button class="blend-btn" onclick="setBlend('multiply',this)">Multiply</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:5px;">
+  <div class="sec" data-i18n="params">Parámetros</div>
+  <div class="pr"><label data-i18n="intensity">Intensidad <span id="countVal">80</span></label><input type="range" min="10" max="200" value="80" step="1" oninput="params.count=+this.value;document.getElementById('countVal').textContent=this.value"></div>
+  <div class="pr"><label data-i18n="speed">Velocidad <span id="speedVal">1.0</span></label><input type="range" min="1" max="30" value="10" step="1" oninput="params.speed=this.value/10;document.getElementById('speedVal').textContent=params.speed.toFixed(1)"></div>
+  <div class="pr"><label data-i18n="size">Tamaño <span id="sizeVal">8</span></label><input type="range" min="2" max="30" value="8" step="1" oninput="params.size=+this.value;document.getElementById('sizeVal').textContent=this.value"></div>
+  <div class="pr"><label data-i18n="spread">Dispersión <span id="spreadVal">0.0</span></label><input type="range" min="0" max="30" value="0" step="1" oninput="params.spread=this.value/10;document.getElementById('spreadVal').textContent=params.spread.toFixed(1)"></div>
+  <div class="pr" id="colorSimple"><label>Color base</label><input type="color" value="#aaaaff" oninput="params.color=this.value"></div>
+  <div class="color-section" id="colorFlame">
+    <div class="sec" style="margin-bottom:0;">Colores llama</div>
+    <div class="color-row">
+      <div class="color-swatch"><label>Núcleo</label><input type="color" id="fc0" value="#fffff0" oninput="flameColors.core=this.value"></div>
+      <div class="color-swatch"><label>Medio</label><input type="color" id="fc1" value="#ffcc00" oninput="flameColors.mid=this.value"></div>
+      <div class="color-swatch"><label>Exterior</label><input type="color" id="fc2" value="#ff5500" oninput="flameColors.outer=this.value"></div>
+      <div class="color-swatch"><label>Punta</label><input type="color" id="fc3" value="#aa1100" oninput="flameColors.tip=this.value"></div>
+    </div>
+    <div class="preset-row">
+      <button class="preset-btn" onclick="setFlamePreset('classic')">🔥</button>
+      <button class="preset-btn" onclick="setFlamePreset('blue')">🔵</button>
+      <button class="preset-btn" onclick="setFlamePreset('green')">🟢</button>
+      <button class="preset-btn" onclick="setFlamePreset('purple')">🟣</button>
+      <button class="preset-btn" onclick="setFlamePreset('white')">⬜</button>
+      <button class="preset-btn" onclick="setFlamePreset('toxic')">☢️</button>
+    </div>
+  </div>
+  <div class="dyn-colors" id="dynColors">
+    <div class="sec" style="margin-bottom:0;" id="dynColorsLabel">Colores</div>
+    <div class="color-row" id="dynColorPickers"></div>
+    <div class="preset-row" id="dynPresets"></div>
+  </div>
+  <!-- Panel dirección meteoros -->
+  <div id="meteorDirPanel" style="display:none;flex-direction:column;gap:8px;">
+    <div class="sec" style="margin-bottom:0;">Dirección meteoros</div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div id="meteorDial" style="width:80px;height:80px;border-radius:50%;border:1px solid #444;background:#0f0f0f;position:relative;cursor:crosshair;user-select:none;">
+        <div style="position:absolute;inset:6px;border-radius:50%;border:1px solid #2a2a2a;"></div>
+        <!-- flechita indicadora -->
+        <div id="meteorNeedle" style="position:absolute;width:2px;height:30px;background:#a89cff;border-radius:2px;left:50%;top:50%;transform-origin:50% 100%;transform:translateX(-50%) rotate(135deg);"></div>
+        <div style="position:absolute;width:6px;height:6px;background:#6c63d5;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;width:80px;font-size:9px;color:#666;">
+        <span>←</span><span id="meteorAngleLabel">↙ 225°</span><span>→</span>
+      </div>
+    </div>
+    <div class="pr">
+      <label>Ángulo <span id="meteorAngleVal">225</span>°</label>
+      <input type="range" id="meteorAngleSlider" min="0" max="359" value="225" step="1" oninput="setMeteorAngle(+this.value)">
+    </div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+      <button class="preset-btn" onclick="setMeteorAngle(225)">↙ Diag</button>
+      <button class="preset-btn" onclick="setMeteorAngle(180)">← Izq</button>
+      <button class="preset-btn" onclick="setMeteorAngle(270)">↓ Abajo</button>
+      <button class="preset-btn" onclick="setMeteorAngle(135)">↘ Der</button>
+    </div>
+  </div>
+  <!-- Panel dirección lluvia -->
+  <div id="rainDirPanel" style="display:none;flex-direction:column;gap:8px;">
+    <div class="sec" style="margin-bottom:0;" data-i18n="rain_dir">Dirección lluvia</div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div id="rainDial" style="width:80px;height:80px;border-radius:50%;border:1px solid #444;background:#0f0f0f;position:relative;cursor:crosshair;user-select:none;">
+        <div style="position:absolute;inset:6px;border-radius:50%;border:1px solid #2a2a2a;"></div>
+        <div id="rainNeedle" style="position:absolute;width:2px;height:30px;background:#88ccff;border-radius:2px;left:50%;top:50%;transform-origin:50% 100%;transform:translateX(-50%) rotate(180deg);"></div>
+        <div style="position:absolute;width:6px;height:6px;background:#0066cc;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;width:80px;font-size:9px;color:#666;">
+        <span>←</span><span id="rainAngleLabel">↓ 270°</span><span>→</span>
+      </div>
+    </div>
+    <div class="pr">
+      <label data-i18n="angle">Ángulo <span id="rainAngleVal">270</span>°</label>
+      <input type="range" id="rainAngleSlider" min="0" max="359" value="270" step="1" oninput="setRainAngle(+this.value)">
+    </div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+      <button class="preset-btn" onclick="setRainAngle(270)">↓ Vertical</button>
+      <button class="preset-btn" onclick="setRainAngle(225)">↙ Izq</button>
+      <button class="preset-btn" onclick="setRainAngle(315)">↘ Der</button>
+      <button class="preset-btn" onclick="setRainAngle(90)">↑ Arriba</button>
+    </div>
+  </div>
+</div>
+
+  <div style="margin-top:auto;padding-top:10px;border-top:1px solid #222;display:flex;flex-direction:column;gap:3px;">
+    <span style="font-size:9px;color:#555;">Creado por</span>
+    <span style="font-size:10px;color:#888;font-weight:500;">Matías Leiva</span>
+    <a href="mailto:matiasleiva09@gmail.com" style="font-size:9px;color:#555;text-decoration:none;word-break:break-all;" onmouseover="this.style.color='#a89cff'" onmouseout="this.style.color='#555'">matiasleiva09@gmail.com</a>
+  </div>
+
+</div><!-- /sidebar -->
+
+<div class="main">
+  <div class="canvas-area" id="canvasArea">
+    <canvas id="simCanvas" width="500" height="400" style="max-width:100%;max-height:100%;"></canvas>
+  </div>
+  <div class="bottom-bar">
+    <div class="export-controls">
+      <div class="export-row">
+        <div class="export-group">
+          <span class="export-label">Fondo</span>
+          <button class="bg-btn" id="bgNone" onclick="setBgMode('none')" data-i18n="bg_none">Sin fondo</button>
+          <button class="bg-btn active" id="bgBlack" onclick="setBgMode('black')" data-i18n="bg_black">Negro</button>
+          <button class="bg-btn" id="bgWhite" onclick="setBgMode('white')" data-i18n="bg_white">Blanco</button>
+          <button class="bg-btn" id="bgCustom" onclick="setBgMode('custom')" data-i18n="bg_custom">Custom</button>
+          <input type="color" id="bgColorPicker" value="#001133" style="display:none;width:26px;height:20px;border-radius:3px;border:1px solid #333;cursor:pointer;" oninput="exportBgColor=this.value">
+        </div>
+        <div class="export-group">
+          <span class="export-label">Frames</span>
+          <input type="range" min="4" max="64" value="16" step="1" style="width:60px;" oninput="exportFrames=+this.value;document.getElementById('frmVal').textContent=this.value">
+          <span id="frmVal" class="export-val">16</span>
+        </div>
+        <div class="export-group">
+          <span class="export-label">Cols</span>
+          <input type="range" min="1" max="16" value="4" step="1" style="width:45px;" oninput="exportCols=+this.value;document.getElementById('colVal').textContent=this.value">
+          <span id="colVal" class="export-val">4</span>
+        </div>
+        <div class="export-group">
+          <span class="export-label">Tamaño</span>
+          <select onchange="exportSize=+this.value" style="font-size:10px;padding:2px 3px;border-radius:4px;border:1px solid #333;background:#1a1a1a;color:#ddd;">
+            <option value="64">64px</option>
+            <option value="128" selected>128px</option>
+            <option value="256">256px</option>
+          </select>
+        </div>
+      </div>
+      <div class="export-row">
+        <button class="btn-p" id="captureBtn" onclick="startCapture()">📷 Capturar</button>
+        <button class="btn-s" onclick="clearFrames()">🗑 Limpiar</button>
+        <button class="btn-p" id="exportBtn" onclick="exportSheet()" disabled style="opacity:.4;">⬇ Exportar PNG</button>
+        <span id="statusText" style="font-size:10px;color:#888;margin-left:auto;white-space:nowrap;">0 fotogramas</span>
+      </div>
+    </div>
+    <div class="pbar-wrap" id="pbarWrap">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#888;padding:0 2px;"><span id="pbarLabel">Capturando…</span><span id="pbarCount">0/0</span></div>
+      <div class="pbar-track"><div class="pbar-fill" id="pbarFill"></div></div>
+    </div>
+    <div class="frames-row" id="framesRow">
+      <span style="font-size:11px;color:rgba(255,255,255,.2);padding:0 6px;">Capturá frames con el botón de abajo</span>
+    </div>
+    <div class="preview-wrap" id="previewWrap">
+      <div style="font-size:11px;color:#888;padding:2px 10px 0;" data-i18n="preview">Vista previa</div>
+      <canvas id="previewCanvas" class="checker"></canvas>
+      <div id="sheetInfo" style="font-size:10px;color:#888;text-align:right;padding:0 10px 4px;"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+
+/**
+ * ================================================================
+ * PARTICLE SPRITE GENERATOR v12
+ * ================================================================
+ * Creado por Matías Leiva
+ * matiasleiva09@gmail.com
+ *
+ * ARQUITECTURA
+ * ────────────
+ * Cada efecto es un objeto con tres métodos obligatorios:
+ *
+ *   init(p)      — Se llama al crear la partícula. Define posición,
+ *                  velocidad, vida y cualquier propiedad visual.
+ *
+ *   update(p)    — Se llama cada frame. Aplica física:
+ *                  posición += velocidad, velocidad += gravedad/ruido,
+ *                  reduce la vida (p.life -= p.decay).
+ *                  Mata la partícula (p.life = 0) si sale del canvas.
+ *
+ *   draw(p, ctx) — Renderiza la partícula usando Canvas 2D API.
+ *                  Usa rgrad() para gradientes radiales y circ()
+ *                  para círculos. Llama drawTex() al final si hay
+ *                  textura cargada.
+ *
+ * Algunos efectos tienen métodos extra (drawOrb, drawRings, etc.)
+ * para elementos que no son partículas individuales (anillos,
+ * orbes centrales, arcos de rayo).
+ *
+ * LOOP PRINCIPAL (animate)
+ * ────────────────────────
+ *   1. Spawna N partículas por frame (params.count / 40)
+ *   2. Llama update(p) en cada partícula viva
+ *   3. Dibuja el blur de movimiento (fillRect semi-transparente)
+ *   4. Dibuja métodos extras del efecto activo (drawRings, etc.)
+ *   5. Llama draw(p, ctx) en cada partícula viva
+ * ================================================================
+ */
+
+// ================================================================
+// PARTICLE SPRITE GENERATOR
+// Creado por Matías Leiva — matiasleiva09@gmail.com
+// ================================================================
+
+// ================================================================
+// PARTICLE SPRITE GENERATOR v12
+// Creado por Matías Leiva — matiasleiva09@gmail.com
+// ================================================================
+
+// ── Canvas ───────────────────────────────────────────────────────
+const canvas = document.getElementById('simCanvas');
+const ctx    = canvas.getContext('2d');
+const W = 500, H = 400, CX = W / 2, CY = H / 2;
+
+// ── Estado global ─────────────────────────────────────────────────
+let currentEffect = 'smoke';
+let particles     = [];
+let simTime       = 0;
+let capturing     = false;
+let capturedFrames = [];
+
+// Parámetros controlados desde el sidebar
+let params = { count: 80, speed: 1.0, size: 8, spread: 0, color: '#aaaaff' };
+
+// Exportación
+let exportFrames = 16, exportCols = 4, exportSize = 128;
+let exportBgMode = 'black', exportBgColor = '#001133';
+
+// Viento (solo para vela)
+let windX = 0, windTarget = 0;
+
+// Ángulos de dirección
+let meteorAngle = 225; // 0=arriba, 90=derecha, 180=abajo, 270=izquierda
+let rainAngle   = 270; // igual
+
+// ── Textura de partícula
+// drawTex() dibuja la imagen cargada sobre cada partícula
+// ── Textura de partícula ─────────────────────────────────────────
+let texImage = null, texAlpha = 1, texScale = 1, texBlend = 'source-over';
+
+function onTexFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    texImage = img;
+    document.getElementById('texThumb').src = url;
+    document.getElementById('texName').textContent = file.name;
+    document.getElementById('texSize').textContent = `${img.naturalWidth}×${img.naturalHeight}px`;
+    document.getElementById('texPreviewRow').style.display = 'block';
+    document.getElementById('texControls').style.display  = 'flex';
+    document.getElementById('texDropWrap').style.display  = 'none';
+  };
+  img.src = url;
+}
+
+function clearTexture() {
+  texImage = null;
+  document.getElementById('texFileInput').value = '';
+  document.getElementById('texPreviewRow').style.display = 'none';
+  document.getElementById('texControls').style.display   = 'none';
+  document.getElementById('texDropWrap').style.display   = 'block';
+}
+
+function setBlend(mode, btn) {
+  texBlend = mode;
+  document.querySelectorAll('.blend-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+/**
+ * Dibuja la textura centrada en (x,y) con tamaño proporcional al radio.
+ * Si "Rotar con partícula" está activado, rota la imagen con `rot`.
+ */
+function drawTex(c, x, y, size, alpha, rot) {
+  if (!texImage) return;
+  const s = size * 2 * texScale;
+  c.save();
+  c.globalAlpha              = Math.max(0, Math.min(1, alpha * texAlpha));
+  c.globalCompositeOperation = texBlend;
+  c.translate(x, y);
+  if (document.getElementById('texRotate').checked) c.rotate(rot || 0);
+  c.drawImage(texImage, -s / 2, -s / 2, s, s);
+  c.restore();
+  c.globalAlpha              = 1;
+  c.globalCompositeOperation = 'source-over';
+}
+
+// Drag & drop en el área de textura
+const texDropEl = document.getElementById('texDrop');
+texDropEl.addEventListener('dragover',  e => { e.preventDefault(); texDropEl.style.borderColor = '#6c63d5'; });
+texDropEl.addEventListener('dragleave', ()  => { texDropEl.style.borderColor = '#444'; });
+texDropEl.addEventListener('drop', e => {
+  e.preventDefault();
+  texDropEl.style.borderColor = '#444';
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document.getElementById('texFileInput').files = dt.files;
+    onTexFile(document.getElementById('texFileInput'));
+  }
+});
+
+// ── Utilidades gráficas ───────────────────────────────────────────
+
+/** Convierte #rrggbb → { r, g, b } */
+function hexToRgb(hex) {
+  if (!hex || typeof hex !== 'string') return { r: 255, g: 255, b: 255 };
+  const n = parseInt(hex.replace('#', ''), 16);
+  if (isNaN(n)) return { r: 255, g: 255, b: 255 };
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+/** Interpola linealmente entre dos colores hex según t ∈ [0,1] */
+function lerpColor(a, b, t) {
+  if (!a || typeof a !== 'string') a = '#ffffff';
+  if (!b || typeof b !== 'string') b = '#ffffff';
+  const A = hexToRgb(a), B = hexToRgb(b);
+  return {
+    r: Math.round(A.r + (B.r - A.r) * t),
+    g: Math.round(A.g + (B.g - A.g) * t),
+    b: Math.round(A.b + (B.b - A.b) * t),
+  };
+}
+
+/**
+ * Crea un gradiente radial entre (x,y,r0) y (x,y,r1).
+ * stops: array de [posición, colorString]
+ */
+function rgrad(c, x, y, r0, r1, stops) {
+  const g = c.createRadialGradient(x, y, r0, x, y, r1);
+  stops.forEach(([pos, color]) => g.addColorStop(pos, color));
+  return g;
+}
+
+/** Dibuja un círculo relleno centrado en (x,y) con radio r */
+function circ(c, x, y, r) {
+  if (r <= 0) return;
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.fill();
+}
+
+// ── Colores de llama (para Fire y Candle) ─────────────────────────
+let flameColors = { core: '#fffff0', mid: '#ffcc00', outer: '#ff5500', tip: '#aa1100' };
+
+const flamePresets = {
+  classic: { core: '#fffff0', mid: '#ffcc00', outer: '#ff5500', tip: '#aa1100' },
+  blue:    { core: '#e0f0ff', mid: '#4488ff', outer: '#0033cc', tip: '#000055' },
+  green:   { core: '#e0ffe0', mid: '#44ff88', outer: '#00aa33', tip: '#003311' },
+  purple:  { core: '#f0e0ff', mid: '#cc44ff', outer: '#7700cc', tip: '#220044' },
+  white:   { core: '#ffffff', mid: '#ddddff', outer: '#aaaacc', tip: '#555566' },
+  toxic:   { core: '#eeffcc', mid: '#aaff00', outer: '#55aa00', tip: '#113300' },
+};
+
+function setFlamePreset(name) {
+  const p = flamePresets[name];
+  flameColors = { ...p };
+  ['fc0', 'fc1', 'fc2', 'fc3'].forEach((id, i) => {
+    document.getElementById(id).value = [p.core, p.mid, p.outer, p.tip][i];
+  });
+}
+
+/**
+ * Devuelve el color interpolado de la llama según t ∈ [0,1].
+ * t=0 → núcleo (blanco), t=1 → punta (oscuro/rojo)
+ */
+function flameColor(t) {
+  if (t < 0.33) return lerpColor(flameColors.core, flameColors.mid,   t / 0.33);
+  if (t < 0.66) return lerpColor(flameColors.mid,  flameColors.outer, (t - 0.33) / 0.33);
+  return             lerpColor(flameColors.outer, flameColors.tip,   (t - 0.66) / 0.34);
+}
+
+// ── Fondo de exportación ──────────────────────────────────────────
+function setBgMode(mode) {
+  exportBgMode = mode;
+  ['none', 'black', 'white', 'custom'].forEach(m => {
+    document.getElementById('bg' + m[0].toUpperCase() + m.slice(1))
+      .classList.toggle('active', m === mode);
+  });
+  const cpWrap = document.getElementById('bgCustomWrap');
+  const cp     = document.getElementById('bgColorPicker');
+  if (cpWrap) cpWrap.style.display = mode === 'custom' ? 'block'        : 'none';
+  if (cp)     cp.style.display     = mode === 'custom' ? 'inline-block' : 'none';
+  updateCanvasBg();
+}
+
+function updateCanvasBg() {
+  const bg = {
+    none:   '#0a0a0f',
+    black:  '#0a0a0f',
+    white:  '#ffffff',
+    custom: exportBgColor,
+  };
+  document.getElementById('canvasArea').style.background = bg[exportBgMode] || '#0a0a0f';
+}
+
+/** Color de fondo para exportación (null = transparente) */
+function getBg() {
+  if (exportBgMode === 'none')   return null;
+  if (exportBgMode === 'black')  return '#000000';
+  if (exportBgMode === 'white')  return '#ffffff';
+  return exportBgColor;
+}
+
+// ── Colores dinámicos por efecto ──────────────────────────────────
+// Cada efecto puede definir pickers de color y presets.
+// El panel se genera automáticamente al seleccionar el efecto.
+const dynColorDefs = {
+
+  // Colores meteoro
+  meteors: {
+    label: 'Colores meteoro',
+    pickers: [
+      { id: 'mc0', label: 'Núcleo', def: '#ffffff' },
+      { id: 'mc1', label: 'Cola', def: '#ff8800' },
+      { id: 'mc2', label: 'Brasa', def: '#ff2200' },
+    ],
+    presets: [
+      { l: '🔥 Fuego', v: ['#ffffff','#ff8800','#ff2200'] },
+      { l: '🔵 Hielo', v: ['#ccefff','#44aaff','#0044cc'] },
+      { l: '🟢 Tóxico', v: ['#ccffcc','#44ff44','#00aa00'] },
+      { l: '💜 Magia', v: ['#f0e0ff','#cc44ff','#7700cc'] },
+    ],
+  },
+
+  // Colores nieve
+  snow: {
+    label: 'Colores nieve',
+    pickers: [
+      { id: 'sc0', label: 'Copo', def: '#e8f4ff' },
+      { id: 'sc1', label: 'Brillo', def: '#ffffff' },
+    ],
+    presets: [
+      { l: '❄ Nieve', v: ['#e8f4ff','#ffffff'] },
+      { l: '🟡 Arena', v: ['#fff4cc','#ffee88'] },
+      { l: '🌸 Sakura', v: ['#ffe0f0','#ffaacc'] },
+    ],
+  },
+
+  // Colores mar
+  ocean: {
+    label: 'Colores mar',
+    pickers: [
+      { id: 'oc0', label: 'Ola', def: '#0077cc' },
+      { id: 'oc1', label: 'Espuma', def: '#88ddff' },
+      { id: 'oc2', label: 'Profundo', def: '#003366' },
+    ],
+    presets: [
+      { l: '🔵 Azul', v: ['#0077cc','#88ddff','#003366'] },
+      { l: '🔴 Sangre', v: ['#cc0022','#ff4466','#440011'] },
+      { l: '🟢 Tóxico', v: ['#00aa44','#88ffaa','#003311'] },
+      { l: '🟣 Mágico', v: ['#6600cc','#cc88ff','#220044'] },
+    ],
+  },
+
+  // Colores sangre
+  blood: {
+    label: 'Colores sangre',
+    pickers: [
+      { id: 'bc0', label: 'Gota', def: '#cc0000' },
+      { id: 'bc1', label: 'Salpicadura', def: '#880000' },
+    ],
+    presets: [
+      { l: '🩸 Roja', v: ['#cc0000','#880000'] },
+      { l: '🟢 Alien', v: ['#00cc44','#005522'] },
+      { l: '💜 Magia', v: ['#9900cc','#440077'] },
+    ],
+  },
+
+  // Colores aura
+  aura: {
+    label: 'Colores aura',
+    pickers: [
+      { id: 'ac0', label: 'Interior', def: '#ffffff' },
+      { id: 'ac1', label: 'Medio', def: '#00ddff' },
+      { id: 'ac2', label: 'Exterior', def: '#0044cc' },
+    ],
+    presets: [
+      { l: '🔵 Hielo', v: ['#ffffff','#00ddff','#0044cc'] },
+      { l: '🔥 Fuego', v: ['#ffffff','#ffcc00','#ff3300'] },
+      { l: '💜 Veneno', v: ['#ffffff','#cc44ff','#6600aa'] },
+      { l: '🟢 Vida', v: ['#ffffff','#88ff44','#226600'] },
+    ],
+  },
+
+  // Colores chorro
+  waterjet: {
+    label: 'Colores chorro',
+    pickers: [
+      { id: 'wc0', label: 'Chorro', def: '#88ccff' },
+      { id: 'wc1', label: 'Salpicadura', def: '#ffffff' },
+    ],
+    presets: [
+      { l: '💧 Agua', v: ['#88ccff','#ffffff'] },
+      { l: '🩸 Sangre', v: ['#cc0000','#ff4444'] },
+      { l: '🟢 Ácido', v: ['#88ff00','#ccff44'] },
+    ],
+  },
+
+  // Colores anillo
+  ringburst: {
+    label: 'Colores anillo',
+    pickers: [
+      { id: 'rc0', label: 'Anillo', def: '#00ffcc' },
+      { id: 'rc1', label: 'Partículas', def: '#ffffff' },
+      { id: 'rc2', label: 'Glow', def: '#004488' },
+    ],
+    presets: [
+      { l: '🔵 Crisal', v: ['#00ffcc','#ffffff','#004488'] },
+      { l: '🔥 Fuego', v: ['#ffaa00','#ffff88','#660000'] },
+      { l: '💜 Arcano', v: ['#cc44ff','#ffffff','#220044'] },
+    ],
+  },
+
+  // Colores magma
+  magma: {
+    label: 'Colores magma',
+    pickers: [
+      { id: 'mgc0', label: 'Roca', def: '#221100' },
+      { id: 'mgc1', label: 'Lava', def: '#ff4400' },
+      { id: 'mgc2', label: 'Núcleo', def: '#ffcc00' },
+    ],
+    presets: [
+      { l: '🌋 Lava', v: ['#221100','#ff4400','#ffcc00'] },
+      { l: '💜 Violeta', v: ['#110022','#9900ff','#cc88ff'] },
+      { l: '🔵 Cryo', v: ['#001122','#0044ff','#88ddff'] },
+    ],
+  },
+
+  // Colores Frozen Orb
+  d2FrozenOrb: {
+    label: 'Colores Frozen Orb',
+    pickers: [
+      { id: 'fo0', label: 'Orbe', def: '#aaddff' },
+      { id: 'fo1', label: 'Bolts', def: '#ffffff' },
+      { id: 'fo2', label: 'Centro', def: '#0088ff' },
+    ],
+    presets: [
+      { l: '❄ Hielo', v: ['#aaddff','#ffffff','#0088ff'] },
+      { l: '💜 Oscuro', v: ['#cc88ff','#ffffff','#6600cc'] },
+      { l: '🟢 Venenoso', v: ['#88ffcc','#ffffff','#00aa44'] },
+      { l: '🔥 Fuego', v: ['#ffaa44','#ffffff','#ff4400'] },
+    ],
+  },
+
+  // Colores Blizzard
+  d2Blizzard: {
+    label: 'Colores Blizzard',
+    pickers: [
+      { id: 'bz0', label: 'Copo', def: '#cceeff' },
+      { id: 'bz1', label: 'Shard', def: '#88ccff' },
+      { id: 'bz2', label: 'Brillo', def: '#ffffff' },
+    ],
+    presets: [
+      { l: '❄ Hielo', v: ['#cceeff','#88ccff','#ffffff'] },
+      { l: '💜 Arcano', v: ['#ddccff','#aa88ff','#ffffff'] },
+      { l: '🔥 Ceniza', v: ['#ffddcc','#ffaa88','#ffffff'] },
+    ],
+  },
+
+  // Colores Meteor D2
+  d2Meteor: {
+    label: 'Colores Meteor D2',
+    pickers: [
+      { id: 'dm0', label: 'Roca', def: '#ff6600' },
+      { id: 'dm1', label: 'Fuego', def: '#ffcc00' },
+      { id: 'dm2', label: 'Impacto', def: '#ff2200' },
+    ],
+    presets: [
+      { l: '🔥 Lava', v: ['#ff6600','#ffcc00','#ff2200'] },
+      { l: '💜 Arcano', v: ['#cc44ff','#ff88ff','#8800cc'] },
+      { l: '🔵 Hielo', v: ['#44aaff','#aaddff','#0044cc'] },
+    ],
+  },
+
+  // Colores Nova
+  d2Nova: {
+    label: 'Colores Nova',
+    pickers: [
+      { id: 'nv0', label: 'Rayo', def: '#ffff88' },
+      { id: 'nv1', label: 'Centro', def: '#ffffff' },
+      { id: 'nv2', label: 'Exterior', def: '#ffaa00' },
+    ],
+    presets: [
+      { l: '⚡ Lightning', v: ['#ffff88','#ffffff','#ffaa00'] },
+      { l: '🔵 Hielo', v: ['#88ddff','#ffffff','#0066cc'] },
+      { l: '💜 Veneno', v: ['#88ff44','#ffffff','#226600'] },
+    ],
+  },
+
+  // Colores Charged Bolt
+  d2ChargedBolt: {
+    label: 'Colores Charged Bolt',
+    pickers: [
+      { id: 'cb0', label: 'Bolt', def: '#88aaff' },
+      { id: 'cb1', label: 'Núcleo', def: '#ffffff' },
+      { id: 'cb2', label: 'Glow', def: '#4466ff' },
+    ],
+    presets: [
+      { l: '⚡ Azul', v: ['#88aaff','#ffffff','#4466ff'] },
+      { l: '🟢 Verde', v: ['#88ffaa','#ffffff','#00aa44'] },
+      { l: '🔴 Rojo', v: ['#ff8888','#ffffff','#cc2200'] },
+    ],
+  },
+
+  // Colores Hydra
+  d2Hydra: {
+    label: 'Colores Hydra',
+    pickers: [
+      { id: 'hy0', label: 'Llama', def: '#ff6600' },
+      { id: 'hy1', label: 'Bola', def: '#ffcc00' },
+      { id: 'hy2', label: 'Cuerpo', def: '#cc2200' },
+    ],
+    presets: [
+      { l: '🔥 Fuego', v: ['#ff6600','#ffcc00','#cc2200'] },
+      { l: '💜 Sombra', v: ['#9900cc','#ff44ff','#440066'] },
+      { l: '🔵 Hielo', v: ['#0088ff','#aaddff','#003388'] },
+    ],
+  },
+
+  // Colores Frost Nova
+  d2FrostNova: {
+    label: 'Colores Frost Nova',
+    pickers: [
+      { id: 'fn0', label: 'Onda', def: '#aaddff' },
+      { id: 'fn1', label: 'Cristal', def: '#ffffff' },
+      { id: 'fn2', label: 'Centro', def: '#0066cc' },
+    ],
+    presets: [
+      { l: '❄ Hielo', v: ['#aaddff','#ffffff','#0066cc'] },
+      { l: '💜 Arcano', v: ['#ddaaff','#ffffff','#6600cc'] },
+      { l: '🔥 Fuego', v: ['#ffccaa','#ffffff','#cc4400'] },
+    ],
+  },
+
+  // Colores Inferno
+  d2Inferno: {
+    label: 'Colores Inferno',
+    pickers: [
+      { id: 'if0', label: 'Llama', def: '#ff4400' },
+      { id: 'if1', label: 'Núcleo', def: '#ffff88' },
+      { id: 'if2', label: 'Humo', def: '#882200' },
+    ],
+    presets: [
+      { l: '🔥 Fuego', v: ['#ff4400','#ffff88','#882200'] },
+      { l: '💜 Arcano', v: ['#aa00ff','#ffaaff','#440066'] },
+      { l: '🔵 Hielo', v: ['#0088ff','#88eeff','#003366'] },
+    ],
+  },
+
+  // Colores plasma
+  plasmaArc: {
+    label: 'Colores plasma',
+    pickers: [
+      { id: 'pa0', label: 'Arco 1', def: '#00ffee' },
+      { id: 'pa1', label: 'Arco 2', def: '#8800ff' },
+      { id: 'pa2', label: 'Glow', def: '#0044ff' },
+    ],
+    presets: [
+      { l: '⚡ Cian/Violeta', v: ['#00ffee','#8800ff','#0044ff'] },
+      { l: '🔥 Fuego', v: ['#ffcc00','#ff4400','#ff0000'] },
+      { l: '💚 Bio', v: ['#00ff88','#004400','#88ff00'] },
+      { l: '🩸 Sangre', v: ['#ff0044','#880000','#ff4488'] },
+    ],
+  },
+
+  // Colores supernova
+  supernova: {
+    label: 'Colores supernova',
+    pickers: [
+      { id: 'sn0', label: 'Centro', def: '#ffffff' },
+      { id: 'sn1', label: 'Rayo', def: '#cc44ff' },
+      { id: 'sn2', label: 'Exterior', def: '#440088' },
+    ],
+    presets: [
+      { l: '💜 Púrpura', v: ['#ffffff','#cc44ff','#440088'] },
+      { l: '🔵 Azul', v: ['#ffffff','#44aaff','#002288'] },
+      { l: '🔥 Solar', v: ['#ffffff','#ffcc44','#ff4400'] },
+      { l: '🟢 Esmeralda', v: ['#ffffff','#44ffaa','#004422'] },
+    ],
+  },
+
+  // Colores fibra
+  fiberOptic: {
+    label: 'Colores fibra',
+    pickers: [
+      { id: 'fo0', label: 'Fibra', def: '#cc88ff' },
+      { id: 'fo1', label: 'Punta', def: '#ffffff' },
+      { id: 'fo2', label: 'Bokeh', def: '#8844cc' },
+    ],
+    presets: [
+      { l: '💜 Violeta', v: ['#cc88ff','#ffffff','#8844cc'] },
+      { l: '🔵 Azul', v: ['#88aaff','#ffffff','#2244cc'] },
+      { l: '🌸 Rosa', v: ['#ffaacc','#ffffff','#cc4488'] },
+      { l: '🟢 Verde', v: ['#88ffaa','#ffffff','#228844'] },
+    ],
+  },
+
+  // Colores rayos
+  divineRays: {
+    label: 'Colores rayos',
+    pickers: [
+      { id: 'dr0', label: 'Núcleo', def: '#ffffcc' },
+      { id: 'dr1', label: 'Rayo', def: '#ffcc44' },
+      { id: 'dr2', label: 'Destello', def: '#ff9900' },
+    ],
+    presets: [
+      { l: '☀ Dorado', v: ['#ffffcc','#ffcc44','#ff9900'] },
+      { l: '💙 Sagrado', v: ['#cceeff','#88ccff','#4488ff'] },
+      { l: '💜 Arcano', v: ['#f0ccff','#cc88ff','#8800ff'] },
+      { l: '🟢 Naturaleza', v: ['#ccffcc','#88ff88','#00cc44'] },
+      { l: '⬜ Divino', v: ['#ffffff','#eeeeff','#aaaaff'] },
+    ],
+  },
+
+  // Colores cascada
+  waterfall: {
+    label: 'Colores cascada',
+    pickers: [
+      { id: 'wfc0', label: 'Agua', def: '#88ccff' },
+      { id: 'wfc1', label: 'Espuma', def: '#ddeeff' },
+      { id: 'wfc2', label: 'Profundo', def: '#004488' },
+    ],
+    presets: [
+      { l: '💧 Agua', v: ['#88ccff','#ddeeff','#004488'] },
+      { l: '🩸 Sangre', v: ['#cc0000','#ff6688','#440011'] },
+      { l: '🟢 Ácido', v: ['#44ff00','#ccff88','#113300'] },
+      { l: '🟣 Arcano', v: ['#aa44ff','#eeccff','#220055'] },
+    ],
+  },
+};
+
+let dynC = {}; // valores actuales de cada picker
+
+/**
+ * Lee el color de un picker dinámico.
+ * Si todavía no fue inicializado, busca el default en dynColorDefs.
+ */
+function dc(id, fallback = '#ffffff') {
+  if (!dynC[id]) {
+    for (const key in dynColorDefs) {
+      const picker = dynColorDefs[key].pickers.find(p => p.id === id);
+      if (picker) { dynC[id] = picker.def; break; }
+    }
+    if (!dynC[id]) dynC[id] = fallback;
+  }
+  const v = dynC[id];
+  return (typeof v === 'string' && v.startsWith('#')) ? v : fallback;
+}
+
+/** Construye el panel de colores dinámicos para el efecto activo */
+function showDynColors(effectName) {
+  const def   = dynColorDefs[effectName];
+  const panel = document.getElementById('dynColors');
+  if (!def) { panel.classList.remove('visible'); return; }
+
+  document.getElementById('dynColorsLabel').textContent = def.label;
+
+  // Inicializar defaults si no existen
+  def.pickers.forEach(p => { if (!dynC[p.id]) dynC[p.id] = p.def; });
+
+  // Generar pickers
+  const pickersDiv = document.getElementById('dynColorPickers');
+  pickersDiv.innerHTML = '';
+  def.pickers.forEach(p => {
+    const sw = document.createElement('div');
+    sw.className = 'color-swatch';
+    sw.innerHTML = `<label>${p.label}</label>
+      <input type="color" value="${dynC[p.id] || p.def}"
+        oninput="dynC['${p.id}']=this.value">`;
+    pickersDiv.appendChild(sw);
+  });
+
+  // Generar presets
+  const presetsDiv = document.getElementById('dynPresets');
+  presetsDiv.innerHTML = '';
+  def.presets.forEach(preset => {
+    const btn = document.createElement('button');
+    btn.className   = 'preset-btn';
+    btn.textContent = preset.l;
+    btn.onclick = () => {
+      preset.v.forEach((v, i) => { dynC[def.pickers[i].id] = v; });
+      showDynColors(effectName);
+    };
+    presetsDiv.appendChild(btn);
+  });
+
+  panel.classList.add('visible');
+}
+
+
+// ================================================================
+// EFECTOS DE PARTÍCULAS
+// Cada efecto implementa: init(p), update(p), draw(p, ctx)
+//   init   — define posición, velocidad y propiedades al nacer
+//   update — aplica física cada frame (pos += vel, vel += gravedad...)
+//   draw   — renderiza la partícula usando las APIs de Canvas 2D
+// ================================================================
+// ================================================================
+// EFECTOS
+// Cada efecto implementa:
+//   init(p)      — define posición, velocidad, propiedades al nacer
+//   update(p)    — aplica física cada frame
+//   draw(p,ctx)  — renderiza con Canvas 2D API
+// ================================================================
+const effects = {
+  // ── Humo — partículas que crecen y se desvanecen con gradiente radial
+  
+  /* 💨 HUMO
+   Partículas circulares que crecen, suben y se desvanecen.
+   Gradiente radial + rotación + viento aleatorio. */
+  smoke:{
+    init(p){p.x=CX+(Math.random()-.5)*20*Math.max(.1,params.spread);p.y=H*.75;p.vx=(Math.random()-.5)*.4*params.speed;p.vy=-(0.3+Math.random()*.5)*params.speed;p.life=1;p.decay=.004+Math.random()*.004;p.size=params.size*(.5+Math.random());p.grow=.15;p.rot=Math.random()*Math.PI*2;p.rotSpeed=(Math.random()-.5)*.02;},
+    update(p){p.x+=p.vx;p.y+=p.vy;p.vx+=(Math.random()-.5)*.05;p.vy-=.005;p.size+=p.grow;p.life-=p.decay;p.rot+=p.rotSpeed;},
+    draw(p,c){const rgb=hexToRgb(params.color),a=p.life*.35;c.save();c.translate(p.x,p.y);c.rotate(p.rot);const g=rgrad(c,0,0,0,p.size,[[0,`rgba(${rgb.r},${rgb.g},${rgb.b},${a})`],[1,`rgba(${rgb.r},${rgb.g},${rgb.b},0)`]]);c.fillStyle=g;circ(c,0,0,p.size);c.restore();drawTex(c,p.x,p.y,p.size,a*2,p.rot);}
+  },
+
+  // ── Fuego — partículas que suben con ondulación senoidal, colormap flameColors
+  
+  /* 🔥 FUEGO
+   Partículas que suben con ondulación senoidal.
+   Color interpolado por flameColors (núcleo→medio→exterior→punta). */
+  fire:{
+    init(p){p.x=CX+(Math.random()-.5)*30*Math.max(.1,params.spread);p.y=H*.78;p.vx=(Math.random()-.5)*.8*params.speed;p.vy=-(0.8+Math.random()*1.2)*params.speed;p.life=1;p.decay=.015+Math.random()*.01;p.size=params.size*(.3+Math.random()*.7);p.rot=Math.random()*Math.PI*2;p.rotSpeed=(Math.random()-.5)*.06;},
+    update(p){p.x+=p.vx+Math.sin(simTime*.05+p.y*.03)*.3;p.y+=p.vy;p.life-=p.decay;p.size*=.992;p.rot+=p.rotSpeed;},
+    draw(p,c){const t=1-p.life,col=flameColor(t),a=p.life*.85,core=hexToRgb(flameColors.core);const gr=rgrad(c,p.x,p.y,0,p.size,[[0,`rgba(${core.r},${core.g},${core.b},${a})`],[.3,`rgba(${col.r},${col.g},${col.b},${a})`],[1,`rgba(${col.r},${col.g},${col.b},0)`]]);c.fillStyle=gr;circ(c,p.x,p.y,p.size);drawTex(c,p.x,p.y,p.size,a,p.rot);}
+  },
+
+  // ── Chispas — burst radial con trail de 8 puntos y gravedad
+  
+  /* ✨ CHISPAS
+   Burst radial desde el centro. Trail de 8 puntos.
+   Gravedad (vy += 0.12), fricción en vx. */
+  sparks:{
+    init(p){const ang=Math.random()*Math.PI*2,spd=(1+Math.random()*2)*params.speed*.8;p.x=CX;p.y=CY;p.vx=Math.cos(ang)*spd;p.vy=Math.sin(ang)*spd;p.life=1;p.decay=.02+Math.random()*.02;p.size=params.size*.3;p.trail=[];p.rot=ang;},
+    update(p){p.trail.push({x:p.x,y:p.y});if(p.trail.length>8)p.trail.shift();p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.vx*=.98;p.life-=p.decay;},
+    draw(p,c){const rgb=hexToRgb(params.color);for(let i=0;i<p.trail.length-1;i++){const t=i/p.trail.length;c.strokeStyle=`rgba(${rgb.r},${rgb.g},${rgb.b},${p.life*t*.8})`;c.lineWidth=p.size*(t*.5+.2);c.beginPath();c.moveTo(p.trail[i].x,p.trail[i].y);c.lineTo(p.trail[i+1].x,p.trail[i+1].y);c.stroke();}c.fillStyle=`rgba(255,255,200,${p.life*.9})`;circ(c,p.x,p.y,p.size*.7);drawTex(c,p.x,p.y,p.size,p.life,p.rot);}
+  },
+
+  // ── Explosión — burst radial, desacelera con fricción, gravedad suave
+  
+  /* 💥 EXPLOSIÓN
+   Burst radial con velocidades variables.
+   Desacelera con fricción (vx *= 0.97), gravedad suave. */
+  explosion:{
+    init(p){const ang=Math.random()*Math.PI*2,spd=(.5+Math.random()*3)*params.speed*.7;p.x=CX;p.y=CY;p.vx=Math.cos(ang)*spd;p.vy=Math.sin(ang)*spd;p.life=1;p.decay=.008+Math.random()*.012;p.size=params.size*(.2+Math.random()*1.2);p.phase=Math.random();p.rot=Math.random()*Math.PI*2;p.rotSpeed=(Math.random()-.5)*.08;},
+    update(p){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.vy+=.05;p.life-=p.decay;p.size*=.994;p.rot+=p.rotSpeed;},
+    draw(p,c){let r=255,g=p.phase<.5?200:80,b=0;if(p.life<.3){r=Math.floor(100+80*p.life*3);g=20;b=0;}const a=p.life*.7;const gr=rgrad(c,p.x,p.y,0,p.size,[[0,`rgba(255,240,180,${a})`],[.4,`rgba(${r},${g},${b},${a})`],[1,`rgba(${r},0,0,0)`]]);c.fillStyle=gr;circ(c,p.x,p.y,p.size);drawTex(c,p.x,p.y,p.size,a,p.rot);}
+  },
+
+  // ── Lluvia — líneas orientadas según rainAngle, spawn distribuido en altura
+  
+  /* 🌧 LLUVIA
+   Líneas orientadas según rainAngle (dial configurable).
+   Spawn distribuido en altura para llenado inmediato. */
+  rain:{
+    init(p){
+      const spd=(3+Math.random()*3)*params.speed*0.8;
+      const rad=(rainAngle-90)*Math.PI/180;
+      p.vx=Math.sin(rad)*spd;
+      p.vy=-Math.cos(rad)*spd;
+      const ox=-Math.sin(rad), oy=Math.cos(rad);
+      // Spawn distribuido por toda la pantalla visible
+      // offset cubre el 100% del eje perpendicular para llenar desde el primer frame
+      const offset=Math.random();
+      if(Math.abs(ox)>Math.abs(oy)){
+        // entra por izquierda o derecha → distribución vertical cubre H completo
+        p.x = ox>0 ? -10 + ox*offset*W : W+10 + ox*offset*W;
+        p.y = Math.random()*H;
+      } else {
+        // entra por arriba o abajo → distribución horizontal cubre W+margen completo
+        p.x = Math.random()*(W+120)-60;
+        p.y = oy>0 ? -10 + oy*offset*H : H+10 + oy*offset*H;
+      }
+      p.life=1; p.decay=0;
+      p.size=params.size*0.1+Math.random()*params.size*0.06;
+      p.len=params.size*(1.0+Math.random()*0.8);
+      p.rot=Math.atan2(p.vx,p.vy);
+    },
+    update(p){p.x+=p.vx;p.y+=p.vy;if(p.y>H+20||p.y<-20||p.x>W+20||p.x<-20)p.life=0;},
+    draw(p,c){const rgb=hexToRgb(params.color);c.save();c.strokeStyle=`rgba(${rgb.r},${rgb.g},${rgb.b},0.6)`;c.lineWidth=p.size;c.lineCap='round';const mag=Math.sqrt(p.vx*p.vx+p.vy*p.vy)||1,nx=p.vx/mag,ny=p.vy/mag;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-nx*p.len,p.y-ny*p.len);c.stroke();c.restore();drawTex(c,p.x,p.y,p.size*4,0.6,p.rot);}
+  },
+
+  // ── Magia — órbitas en espiral, color hue rotante por frame
+  
+  /* 🔮 MAGIA
+   Partículas en órbita con radio que decrece.
+   Color hue rotante (+2 por frame). */
+  magic:{
+    init(p){const ang=Math.random()*Math.PI*2,r=20+Math.random()*40*Math.max(.1,params.spread);p.angle=ang;p.radius=r;p.radiusDecay=r*.01;p.cx=CX;p.cy=CY;p.x=p.cx+Math.cos(ang)*r;p.y=p.cy+Math.sin(ang)*r;p.vr=(Math.random()<.5?1:-1)*(.04+Math.random()*.06)*params.speed;p.life=1;p.decay=.006+Math.random()*.006;p.size=params.size*(.2+Math.random()*.6);p.hue=Math.random()*360;p.rot=ang;},
+    update(p){p.angle+=p.vr;p.radius-=p.radiusDecay*.3;p.x=p.cx+Math.cos(p.angle)*p.radius;p.y=p.cy+Math.sin(p.angle)*p.radius;p.life-=p.decay;p.hue=(p.hue+2)%360;p.rot=p.angle;},
+    draw(p,c){const a=p.life*.85;const g=rgrad(c,p.x,p.y,0,p.size*2,[[0,`hsla(${p.hue},100%,90%,${a})`],[.5,`hsla(${p.hue},100%,65%,${a*.6})`],[1,`hsla(${p.hue},100%,50%,0)`]]);c.fillStyle=g;circ(c,p.x,p.y,p.size*2);drawTex(c,p.x,p.y,p.size,a,p.rot);}
+  },
+
+  // ── Vela — fase crece→encoge, colormap llama, viento lateral
+  
+  /* 🕯 VELA
+   Fase crece→encoge controlada por (1-life).
+   Colormap flameColors + viento lateral sinusoidal. */
+  candle:{
+    init(p){const baseY=H*0.72,spawnR=Math.random()*params.size*0.35,spawnA=Math.random()*Math.PI*2;p.x=CX+Math.cos(spawnA)*spawnR;p.y=baseY+Math.sin(spawnA)*spawnR*0.4;const speed=params.speed*(0.6+Math.random()*0.7);p.vx=(Math.random()-.5)*0.3*speed+windX*0.04;p.vy=-(1.2+Math.random()*1.0)*speed;p.life=1;p.decay=0.024+Math.random()*0.022;p.size=params.size*(0.55+Math.random()*0.55);p.initSize=p.size;p.seed=Math.random()*200;p.rot=Math.random()*Math.PI*2;},
+    update(p){const wave=Math.sin(simTime*0.09+p.seed)*0.18*params.speed;p.x+=p.vx+windX*0.05+wave;p.y+=p.vy;p.vx*=0.94;p.vy-=0.018*params.speed;p.life-=p.decay;const t=1-p.life;if(t<0.2)p.size=p.initSize*(t/0.2);else p.size=p.initSize*(1-(t-0.2)/0.8);p.size=Math.max(0.5,p.size);},
+    draw(p,c){const t=1-p.life,col=flameColor(t),core=hexToRgb(flameColors.core);let a;if(t<0.18)a=p.life*0.95;else if(t<0.45)a=p.life*0.88;else if(t<0.72)a=p.life*0.65;else a=p.life*0.35;const gr=rgrad(c,p.x,p.y,0,p.size,[[0,`rgba(${core.r},${core.g},${core.b},${a})`],[.45,`rgba(${col.r},${col.g},${col.b},${a*0.7})`],[1,`rgba(${col.r},${col.g},${col.b},0)`]]);c.fillStyle=gr;circ(c,p.x,p.y,p.size);drawTex(c,p.x,p.y,p.size,a,p.rot);}
+  },
+
+  // ════════════════════════════════════════════════════════════════
+  // DIABLO II EFFECTS
+  // ════════════════════════════════════════════════════════════════,
+
+  // ── Frozen Orb (D2) — orbe central + bolts de hielo en espiral cada 4 frames
+  
+  /* 🔵 FROZEN ORB (Diablo II)
+   Orbe central pulsante que genera bolts de hielo en espiral.
+   4 bolts cada 4 frames rotando con orbAngle. */
+  d2FrozenOrb:{
+    bolts:[],boltTimer:0,orbAngle:0,
+    init(p){
+      const ang=Math.random()*Math.PI*2;
+      const r=params.size*(0.3+Math.random()*1.2)*Math.max(0.3,params.spread+0.5);
+      p.orbitAngle=ang;p.orbitR=r;
+      p.orbitSpeed=(Math.random()<.5?1:-1)*(0.08+Math.random()*0.06)*params.speed;
+      p.x=CX+Math.cos(ang)*r;p.y=CY+Math.sin(ang)*r*0.5;
+      p.life=1;p.decay=0.006+Math.random()*0.006;
+      p.size=params.size*(0.08+Math.random()*0.2);
+      p.type=Math.random()<0.5?'shard':'mist';
+      p.rot=Math.random()*Math.PI;p.rotSpeed=(Math.random()-.5)*0.1;
+      p.pulse=Math.random()*Math.PI*2;
+    },
+    update(p){
+      p.orbitAngle+=p.orbitSpeed;p.pulse+=0.1;
+      p.orbitR*=0.997;
+      p.x=CX+Math.cos(p.orbitAngle)*p.orbitR;
+      p.y=CY+Math.sin(p.orbitAngle)*p.orbitR*0.5;
+      p.life-=p.decay;p.rot+=p.rotSpeed;
+    },
+    drawOrb(c){
+      this.boltTimer++;this.orbAngle+=0.15*params.speed;
+      if(this.boltTimer>4){this.boltTimer=0;
+        for(let i=0;i<4;i++){
+          const a=this.orbAngle+i*Math.PI/2+(Math.random()-.5)*0.3;
+          const spd=(2+Math.random()*2)*params.speed;
+          this.bolts.push({x:CX,y:CY,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd*0.5,life:1,decay:0.025+Math.random()*0.02,s:params.size*0.12});
+        }
+      }
+      this.bolts=this.bolts.filter(b=>b.life>0);
+      this.bolts.forEach(b=>{
+        b.x+=b.vx;b.y+=b.vy;b.life-=b.decay;
+        const c0=hexToRgb(dc('fo1','#ffffff')),c1=hexToRgb(dc('fo0','#aaddff'));
+        const a=b.life*0.9;
+        c.save();c.translate(b.x,b.y);c.rotate(Math.atan2(b.vy,b.vx));
+        c.fillStyle=`rgba(${c0.r},${c0.g},${c0.b},${a})`;c.fillRect(-b.s*3,-b.s*0.3,b.s*6,b.s*0.6);
+        c.fillStyle=`rgba(${c1.r},${c1.g},${c1.b},${a*0.5})`;c.fillRect(-b.s*2,-b.s*0.6,b.s*4,b.s*1.2);
+        c.restore();
+      });
+      const pulse=0.8+Math.sin(simTime*0.1)*0.2;
+      const c2=hexToRgb(dc('fo2','#0088ff')),c0=hexToRgb(dc('fo0','#aaddff'));
+      const g=rgrad(c,CX,CY,0,params.size*2*pulse,[[0,`rgba(255,255,255,${pulse*0.9})`],[0.3,`rgba(${c0.r},${c0.g},${c0.b},${pulse*0.7})`],[0.7,`rgba(${c2.r},${c2.g},${c2.b},${pulse*0.4})`],[1,'rgba(0,80,180,0)']]);
+      c.fillStyle=g;circ(c,CX,CY,params.size*2*pulse);
+      c.save();c.translate(CX,CY);c.scale(1,0.5);
+      c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${pulse*0.6})`;c.lineWidth=2;
+      c.beginPath();c.arc(0,0,params.size*(2.5+Math.sin(simTime*0.05)*0.5),0,Math.PI*2);c.stroke();
+      c.restore();
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('fo0','#aaddff')),c1=hexToRgb(dc('fo1','#ffffff'));
+      const a=p.life*(0.7+Math.sin(p.pulse)*0.2);
+      if(p.type==='shard'){
+        c.save();c.translate(p.x,p.y);c.rotate(p.rot);
+        c.fillStyle=`rgba(${c1.r},${c1.g},${c1.b},${a})`;c.fillRect(-p.size*0.3,-p.size*1.5,p.size*0.6,p.size*3);
+        c.fillStyle=`rgba(${c0.r},${c0.g},${c0.b},${a*0.5})`;c.fillRect(-p.size,-p.size,p.size*2,p.size*2);
+        c.restore();
+      } else {
+        const g=rgrad(c,p.x,p.y,0,p.size*2,[[0,`rgba(${c0.r},${c0.g},${c0.b},${a*0.5})`],[1,'rgba(0,100,200,0)']]);
+        c.fillStyle=g;circ(c,p.x,p.y,p.size*2);
+      }
+      drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Blizzard (D2) — lozanges de hielo que caen con rotación
+  
+  /* 🌨 BLIZZARD (Diablo II)
+   Fragmentos de hielo en forma de lozange (rombos alargados).
+   Caen con rotación y wobble senoidal. */
+  d2Blizzard:{
+    init(p){
+      p.x=CX+(Math.random()-.5)*W*0.7*Math.max(0.5,params.spread+0.5);
+      p.y=-20-Math.random()*H*0.5;
+      p.vx=(Math.random()-.5)*0.8*params.speed;
+      p.vy=(2+Math.random()*2.5)*params.speed*0.6;
+      p.life=1;p.decay=0.008+Math.random()*0.006;
+      p.size=params.size*(0.2+Math.random()*0.5);
+      p.rot=Math.random()*Math.PI*2;p.rotSpeed=(Math.random()-.5)*0.15;
+      p.type=Math.random()<0.6?'shard':'flake';
+      p.wobble=Math.random()*Math.PI*2;p.wobbleSpeed=0.05+Math.random()*0.05;
+    },
+    update(p){
+      p.wobble+=p.wobbleSpeed;p.x+=p.vx+Math.sin(p.wobble)*0.3;
+      p.y+=p.vy;p.rot+=p.rotSpeed;p.life-=p.decay;
+      if(p.y>H+20||p.x<-30||p.x>W+30)p.life=0;
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('bz0','#cceeff')),c1=hexToRgb(dc('bz1','#88ccff')),c2=hexToRgb(dc('bz2','#ffffff'));
+      const a=p.life*0.9;
+      if(p.type==='shard'){
+        c.save();c.translate(p.x,p.y);c.rotate(p.rot);
+        const g=c.createLinearGradient(0,-p.size*2,0,p.size*2);
+        g.addColorStop(0,`rgba(${c2.r},${c2.g},${c2.b},${a})`);
+        g.addColorStop(0.5,`rgba(${c1.r},${c1.g},${c1.b},${a*0.8})`);
+        g.addColorStop(1,`rgba(${c0.r},${c0.g},${c0.b},0)`);
+        c.fillStyle=g;c.beginPath();c.moveTo(0,-p.size*2);c.lineTo(p.size*0.4,0);c.lineTo(0,p.size*2);c.lineTo(-p.size*0.4,0);c.closePath();c.fill();
+        c.restore();
+      } else {
+        const g=rgrad(c,p.x,p.y,0,p.size*1.5,[[0,`rgba(${c2.r},${c2.g},${c2.b},${a})`],[0.5,`rgba(${c0.r},${c0.g},${c0.b},${a*0.5})`],[1,'rgba(100,180,255,0)']]);
+        c.fillStyle=g;circ(c,p.x,p.y,p.size*1.5);
+      }
+      drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Meteor (D2) — bola que impacta el suelo y deja un charco de fuego
+  
+  /* ☄ METEOR (Diablo II)
+   Bola de fuego que cae hacia un punto de impacto.
+   Al llegar genera un charco de fuego que se expande. */
+  d2Meteor:{
+    impactTime:0,
+    init(p){
+      p.type=Math.random()<0.6?'falling':'ground';
+      if(p.type==='falling'){
+        p.x=CX+(Math.random()-.5)*params.size*2;p.y=-30-Math.random()*80;
+        const tx=CX+(Math.random()-.5)*30,ty=H*0.75;
+        const dist=Math.sqrt((tx-p.x)**2+(ty-p.y)**2)||1;
+        const spd=(3+Math.random()*2)*params.speed*0.7;
+        p.vx=(tx-p.x)/dist*spd;p.vy=(ty-p.y)/dist*spd;
+        p.life=1;p.decay=0.008+Math.random()*0.005;
+        p.size=params.size*(0.6+Math.random()*0.6);
+        p.trail=[];p.rot=Math.atan2(p.vy,p.vx);p.impacted=false;
+      } else {
+        p.x=CX+(Math.random()-.5)*params.size*3*Math.max(0.3,params.spread+0.3);
+        p.y=H*0.75+Math.random()*H*0.1;
+        p.vx=(Math.random()-.5)*0.8*params.speed;p.vy=-(0.5+Math.random()*0.8)*params.speed;
+        p.life=1;p.decay=0.01+Math.random()*0.01;
+        p.size=params.size*(0.2+Math.random()*0.5);p.rot=Math.random()*Math.PI*2;
+      }
+    },
+    update(p){
+      if(p.type==='falling'){
+        p.trail.push({x:p.x,y:p.y,s:p.size});if(p.trail.length>12)p.trail.shift();
+        p.x+=p.vx;p.y+=p.vy;
+        if(!p.impacted&&p.y>=H*0.75){p.impacted=true;p.vy*=-0.3;p.vx*=0.3;this.impactTime=simTime;}
+        if(p.impacted){p.vx*=0.9;p.vy+=0.15;p.size*=0.96;}
+        p.life-=p.decay;if(p.y>H+30)p.life=0;
+      } else {
+        p.x+=p.vx;p.y+=p.vy;p.vy+=0.04;p.life-=p.decay;p.size*=0.995;
+      }
+    },
+    drawGround(c){
+      if(simTime-this.impactTime<300){
+        const age=Math.min(1,(simTime-this.impactTime)/20);
+        const fade=Math.max(0,1-(simTime-this.impactTime)/280);
+        const c1=hexToRgb(dc('dm1','#ffcc00')),c2=hexToRgb(dc('dm0','#ff6600'));
+        const r=params.size*3*age*Math.max(0.5,params.spread+0.3);
+        c.save();c.translate(CX,H*0.75);c.scale(1,0.25);
+        const g=rgrad(c,0,0,0,r,[[0,`rgba(${c1.r},${c1.g},${c1.b},${fade*0.6})`],[0.5,`rgba(${c2.r},${c2.g},${c2.b},${fade*0.4})`],[1,'rgba(0,0,0,0)']]);
+        c.fillStyle=g;circ(c,0,0,r);c.restore();
+      }
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('dm0','#ff6600')),c1=hexToRgb(dc('dm1','#ffcc00'));
+      const a=p.life*0.9;
+      if(p.type==='falling'){
+        for(let i=0;i<p.trail.length-1;i++){
+          const t=i/p.trail.length;
+          const col=lerpColor(dc('dm2','#ff2200'),dc('dm1','#ffcc00'),t);
+          const rgb=hexToRgb(col);
+          const g=rgrad(c,p.trail[i].x,p.trail[i].y,0,p.trail[i].s*(t*0.3+0.05)+0.1,[[0,`rgba(${rgb.r},${rgb.g},${rgb.b},${t*a*0.7})`],[1,'rgba(0,0,0,0)']]);
+          c.fillStyle=g;circ(c,p.trail[i].x,p.trail[i].y,p.trail[i].s*(t*0.3+0.05)+0.1);
+        }
+        const g=rgrad(c,p.x,p.y,0,p.size*1.8,[[0,`rgba(255,255,200,${a})`],[0.3,`rgba(${c1.r},${c1.g},${c1.b},${a*0.9})`],[0.7,`rgba(${c0.r},${c0.g},${c0.b},${a*0.5})`],[1,'rgba(0,0,0,0)']]);
+        c.fillStyle=g;circ(c,p.x,p.y,p.size*1.8);
+      } else {
+        const g=rgrad(c,p.x,p.y,0,p.size*2,[[0,`rgba(${c1.r},${c1.g},${c1.b},${a*0.8})`],[0.5,`rgba(${c0.r},${c0.g},${c0.b},${a*0.5})`],[1,'rgba(0,0,0,0)']]);
+        c.fillStyle=g;circ(c,p.x,p.y,p.size*2);
+      }
+      drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Nova (D2) — rayos en trail que aceleran hacia afuera + flash central
+  
+  /* ⚡ NOVA (Diablo II)
+   Rayos que aceleran hacia afuera desde el centro (vx *= 1.015).
+   Trail de 8 puntos + flash central periódico. */
+  d2Nova:{
+    novaTimer:0,
+    init(p){
+      const ang=Math.random()*Math.PI*2;
+      const spd=(1.5+Math.random()*2)*params.speed;
+      p.x=CX;p.y=CY;p.vx=Math.cos(ang)*spd;p.vy=Math.sin(ang)*spd*0.5;
+      p.life=1;p.decay=0.018+Math.random()*0.015;
+      p.size=params.size*(0.1+Math.random()*0.25);
+      p.trail=[];p.rot=ang;p.wobble=Math.random()*Math.PI*2;p.wobbleAmp=(Math.random()-.5)*0.4;
+    },
+    update(p){
+      p.trail.push({x:p.x,y:p.y});if(p.trail.length>8)p.trail.shift();
+      p.wobble+=0.2;p.x+=p.vx+Math.sin(p.wobble)*p.wobbleAmp;p.y+=p.vy+Math.cos(p.wobble)*p.wobbleAmp*0.5;
+      p.vx*=1.015;p.vy*=1.015;p.life-=p.decay;
+      if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)p.life=0;
+    },
+    drawCenter(c){
+      this.novaTimer++;if(this.novaTimer>60)this.novaTimer=0;
+      const flash=Math.max(0,1-(this.novaTimer/15));
+      if(flash>0){
+        const c1=hexToRgb(dc('nv1','#ffffff'));
+        const g=rgrad(c,CX,CY,0,params.size*4*flash,[[0,`rgba(${c1.r},${c1.g},${c1.b},${flash*0.8})`],[0.5,`rgba(${c1.r},${c1.g},${c1.b},${flash*0.2})`],[1,'rgba(0,0,0,0)']]);
+        c.fillStyle=g;circ(c,CX,CY,params.size*4*flash);
+      }
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('nv0','#ffff88')),c1=hexToRgb(dc('nv1','#ffffff')),c2=hexToRgb(dc('nv2','#ffaa00'));
+      const a=p.life*0.9;
+      for(let i=0;i<p.trail.length-1;i++){
+        const t=i/p.trail.length;
+        c.strokeStyle=`rgba(${c2.r},${c2.g},${c2.b},${a*t*0.4})`;c.lineWidth=p.size*2*(t+0.1);c.lineCap='round';
+        c.beginPath();c.moveTo(p.trail[i].x,p.trail[i].y);c.lineTo(p.trail[i+1].x,p.trail[i+1].y);c.stroke();
+      }
+      c.strokeStyle=`rgba(${c1.r},${c1.g},${c1.b},${a*0.9})`;c.lineWidth=p.size*0.8;
+      if(p.trail.length>0){c.beginPath();c.moveTo(p.trail[p.trail.length-1].x,p.trail[p.trail.length-1].y);c.lineTo(p.x,p.y);c.stroke();}
+      const g=rgrad(c,p.x,p.y,0,p.size*1.5,[[0,`rgba(${c1.r},${c1.g},${c1.b},${a})`],[1,`rgba(${c0.r},${c0.g},${c0.b},0)`]]);
+      c.fillStyle=g;circ(c,p.x,p.y,p.size*1.5);
+      drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Charged Bolt (D2) — rayos zigzag en abanico hacia abajo
+  
+  /* 🔱 CHARGED BOLT (Diablo II)
+   Rayos en zigzag que bajan en abanico.
+   Movimiento errático: x += sin(zigzag) * zigzagAmp. */
+  d2ChargedBolt:{
+    init(p){
+      const ang=(Math.random()-.5)*Math.PI*0.6;
+      const spd=(1+Math.random()*2.5)*params.speed;
+      p.x=CX+(Math.random()-.5)*params.size*2;p.y=CY+(Math.random()-.5)*params.size*2;
+      p.vx=Math.cos(ang)*spd*(Math.random()<.5?1:-1)*0.3;p.vy=(0.8+Math.random()*1.2)*spd;
+      p.life=1;p.decay=0.02+Math.random()*0.02;
+      p.size=params.size*(0.08+Math.random()*0.15);
+      p.trail=[];p.rot=ang;p.zigzag=0;p.zigzagSpeed=0.3+Math.random()*0.4;p.zigzagAmp=(Math.random()-.5)*3;
+    },
+    update(p){
+      p.trail.push({x:p.x,y:p.y});if(p.trail.length>6)p.trail.shift();
+      p.zigzag+=p.zigzagSpeed;p.x+=p.vx+Math.sin(p.zigzag)*p.zigzagAmp;
+      p.y+=p.vy;p.vy*=1.01;p.life-=p.decay;
+      if(p.y>H+20||p.x<-20||p.x>W+20)p.life=0;
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('cb0','#88aaff')),c1=hexToRgb(dc('cb1','#ffffff')),c2=hexToRgb(dc('cb2','#4466ff'));
+      const a=p.life*0.9;
+      for(let i=0;i<p.trail.length-1;i++){
+        const t=i/p.trail.length;
+        c.strokeStyle=`rgba(${c2.r},${c2.g},${c2.b},${a*t*0.3})`;c.lineWidth=p.size*3*(t+0.2);c.lineCap='round';
+        c.beginPath();c.moveTo(p.trail[i].x,p.trail[i].y);c.lineTo(p.trail[i+1].x,p.trail[i+1].y);c.stroke();
+      }
+      c.strokeStyle=`rgba(${c1.r},${c1.g},${c1.b},${a})`;c.lineWidth=p.size*0.8;
+      if(p.trail.length>0){c.beginPath();c.moveTo(p.trail[p.trail.length-1].x,p.trail[p.trail.length-1].y);c.lineTo(p.x,p.y);c.stroke();}
+      const g=rgrad(c,p.x,p.y,0,p.size*2,[[0,`rgba(${c1.r},${c1.g},${c1.b},${a})`],[1,`rgba(${c0.r},${c0.g},${c0.b},0)`]]);
+      c.fillStyle=g;circ(c,p.x,p.y,p.size*2);
+      drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Hydra (D2) — 3 cabezas fijas que disparan bolas de fuego al centro
+  
+  /* 🐉 HYDRA (Diablo II)
+   3 cabezas fijas que disparan bolas de fuego cada 35 frames.
+   Las bolas tienen trail de 8 puntos. */
+  d2Hydra:{
+    heads:[],fireballs:[],initialized:false,
+    init(p){
+      if(!this.initialized){
+        this.initialized=true;this.heads=[];
+        const n=3;
+        for(let i=0;i<n;i++){
+          const ang=(i/n)*Math.PI*2;
+          const r=params.size*2.5*Math.max(0.5,params.spread+0.3);
+          this.heads.push({x:CX+Math.cos(ang)*r,y:CY+Math.sin(ang)*r*0.5+H*0.1,ang,shootTimer:Math.floor(i*20/n),phase:i/n*Math.PI*2});
+        }
+      }
+      const h=this.heads[Math.floor(Math.random()*this.heads.length)];
+      if(!h){p.life=0;return;}
+      p.x=h.x+(Math.random()-.5)*params.size*0.5;p.y=h.y+(Math.random()-.5)*params.size*0.3;
+      p.vx=(Math.random()-.5)*0.5*params.speed;p.vy=-(0.3+Math.random()*0.5)*params.speed;
+      p.life=1;p.decay=0.02+Math.random()*0.02;p.size=params.size*(0.1+Math.random()*0.3);p.rot=Math.random()*Math.PI*2;
+    },
+    update(p){p.x+=p.vx;p.y+=p.vy;p.vy-=0.01;p.size+=0.1;p.life-=p.decay;},
+    drawHeads(c){
+      this.heads.forEach(h=>{
+        h.phase+=0.03*params.speed;h.shootTimer++;
+        if(h.shootTimer>35){h.shootTimer=0;
+          const tx=CX,ty=CY;
+          const dist=Math.sqrt((tx-h.x)**2+(ty-h.y)**2)||1;
+          const spd=(3+Math.random()*2)*params.speed*0.6;
+          this.fireballs.push({x:h.x,y:h.y,vx:(tx-h.x)/dist*spd,vy:(ty-h.y)/dist*spd,life:1,decay:0.012+Math.random()*0.01,s:params.size*0.4,trail:[]});
+        }
+        const pulse=0.8+Math.sin(h.phase)*0.2;
+        const c0=hexToRgb(dc('hy2','#cc2200')),c1=hexToRgb(dc('hy0','#ff6600'));
+        const g=rgrad(c,h.x,h.y,0,params.size*1.5*pulse,[[0,`rgba(${c1.r},${c1.g},${c1.b},0.8)`],[0.5,`rgba(${c0.r},${c0.g},${c0.b},0.5)`],[1,'rgba(0,0,0,0)']]);
+        c.fillStyle=g;circ(c,h.x,h.y,params.size*1.5*pulse);
+        c.fillStyle='rgba(255,255,100,0.9)';circ(c,h.x,h.y,params.size*0.25);
+      });
+      this.fireballs=this.fireballs.filter(b=>b.life>0);
+      this.fireballs.forEach(b=>{
+        b.trail.push({x:b.x,y:b.y});if(b.trail.length>8)b.trail.shift();
+        b.x+=b.vx;b.y+=b.vy;b.life-=b.decay;
+        if(b.x<-20||b.x>W+20||b.y<-20||b.y>H+20)b.life=0;
+        const c0=hexToRgb(dc('hy0','#ff6600')),c1=hexToRgb(dc('hy1','#ffcc00'));
+        for(let i=0;i<b.trail.length-1;i++){const t=i/b.trail.length;c.fillStyle=`rgba(${c0.r},${c0.g},${c0.b},${t*b.life*0.6})`;circ(c,b.trail[i].x,b.trail[i].y,b.s*(t*0.5+0.1)+0.1);}
+        const g=rgrad(c,b.x,b.y,0,b.s*1.5,[[0,`rgba(${c1.r},${c1.g},${c1.b},${b.life*0.9})`],[0.5,`rgba(${c0.r},${c0.g},${c0.b},${b.life*0.6})`],[1,'rgba(0,0,0,0)']]);
+        c.fillStyle=g;circ(c,b.x,b.y,b.s*1.5);
+      });
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('hy0','#ff6600'));
+      const g=rgrad(c,p.x,p.y,0,p.size*1.5,[[0,`rgba(${c0.r},${c0.g},${c0.b},${p.life*0.4})`],[1,'rgba(0,0,0,0)']]);
+      c.fillStyle=g;circ(c,p.x,p.y,p.size*1.5);
+    }
+  },
+
+  // ── Frost Nova (D2) — onda circular expansiva + cristales en el borde
+  
+  /* ❄ FROST NOVA (Diablo II)
+   Onda circular que se expande cada 25 frames.
+   Shards en el borde del anillo, partículas aceleran hacia afuera. */
+  d2FrostNova:{
+    rings:[],ringTimer:0,
+    init(p){
+      const ang=Math.random()*Math.PI*2;
+      const spd=(2+Math.random()*2)*params.speed*0.8;
+      p.x=CX;p.y=CY;p.vx=Math.cos(ang)*spd;p.vy=Math.sin(ang)*spd*0.5;
+      p.life=1;p.decay=0.02+Math.random()*0.015;
+      p.size=params.size*(0.1+Math.random()*0.2);
+      p.rot=ang;p.type=Math.random()<0.5?'shard':'ice';p.trail=[];
+    },
+    update(p){
+      p.trail.push({x:p.x,y:p.y});if(p.trail.length>5)p.trail.shift();
+      p.x+=p.vx;p.y+=p.vy;p.vx*=1.01;p.vy*=1.01;p.life-=p.decay;
+      if(p.x<-30||p.x>W+30||p.y<-30||p.y>H+30)p.life=0;
+    },
+    drawRings(c){
+      this.ringTimer++;
+      if(this.ringTimer>25){this.ringTimer=0;
+        this.rings.push({r:params.size*0.5,life:1,decay:0.025,maxR:params.size*(5+Math.random()*3)*Math.max(0.4,params.spread+0.4)});}
+      this.rings=this.rings.filter(r=>r.life>0);
+      this.rings.forEach(ring=>{
+        ring.r+=(ring.maxR-ring.r)*0.08;ring.life-=ring.decay;
+        const a=ring.life;
+        const c0=hexToRgb(dc('fn0','#aaddff')),c1=hexToRgb(dc('fn2','#0066cc'));
+        c.save();c.translate(CX,CY);c.scale(1,0.5);
+        c.strokeStyle=`rgba(${c1.r},${c1.g},${c1.b},${a*0.3})`;c.lineWidth=6;
+        c.beginPath();c.arc(0,0,ring.r,0,Math.PI*2);c.stroke();
+        c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${a*0.9})`;c.lineWidth=1.5;
+        c.beginPath();c.arc(0,0,ring.r,0,Math.PI*2);c.stroke();
+        c.restore();
+        for(let i=0;i<8;i++){
+          const a2=i*Math.PI/4+ring.r*0.01;
+          const px=CX+Math.cos(a2)*ring.r,py=CY+Math.sin(a2)*ring.r*0.5;
+          c.fillStyle=`rgba(${c0.r},${c0.g},${c0.b},${a*0.7})`;
+          c.save();c.translate(px,py);c.rotate(a2);c.fillRect(-1.5,-params.size*0.4,3,params.size*0.8);c.restore();
+        }
+      });
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('fn0','#aaddff')),c1=hexToRgb(dc('fn1','#ffffff'));
+      const a=p.life*0.85;
+      if(p.type==='shard'){
+        c.save();c.translate(p.x,p.y);c.rotate(p.rot);
+        c.fillStyle=`rgba(${c1.r},${c1.g},${c1.b},${a})`;
+        c.beginPath();c.moveTo(0,-p.size*2);c.lineTo(p.size*0.4,0);c.lineTo(0,p.size*2);c.lineTo(-p.size*0.4,0);c.closePath();c.fill();
+        c.restore();
+      } else {
+        for(let i=0;i<p.trail.length-1;i++){const t=i/p.trail.length;c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${a*t*0.5})`;c.lineWidth=p.size*2;c.lineCap='round';c.beginPath();c.moveTo(p.trail[i].x,p.trail[i].y);c.lineTo(p.trail[i+1].x,p.trail[i+1].y);c.stroke();}
+        const g=rgrad(c,p.x,p.y,0,p.size*1.5,[[0,`rgba(${c1.r},${c1.g},${c1.b},${a})`],[1,'rgba(100,200,255,0)']]);
+        c.fillStyle=g;circ(c,p.x,p.y,p.size*1.5);
+      }
+      drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Inferno (D2) — llamas que salen del centro en dos direcciones opuestas
+  
+  /* 🔥 INFERNO (Diablo II)
+   Llamas que salen del centro en dos direcciones opuestas.
+   Crecen (size += grow) y degradan por flameColor. */
+  d2Inferno:{
+    init(p){
+      const ang=(Math.random()-.5)*0.4+(Math.random()<.5?0:Math.PI);
+      const spd=(2+Math.random()*3)*params.speed*0.7;
+      p.x=CX+(Math.random()-.5)*params.size*0.5;p.y=CY+(Math.random()-.5)*params.size*0.3;
+      p.vx=Math.cos(ang)*spd;p.vy=Math.sin(ang)*spd*0.4;
+      p.life=1;p.decay=0.015+Math.random()*0.02;
+      p.size=params.size*(0.2+Math.random()*0.6);p.grow=0.08+Math.random()*0.06;
+      p.type=Math.random()<0.7?'flame':'ember';
+      p.rot=Math.random()*Math.PI*2;p.seed=Math.random()*100;
+    },
+    update(p){
+      p.x+=p.vx+Math.sin(simTime*0.08+p.seed)*0.4;p.y+=p.vy+Math.cos(simTime*0.06+p.seed)*0.2;
+      p.vx*=1.005;p.vy*=0.98;if(p.type==='flame')p.size+=p.grow;
+      p.life-=p.decay;if(p.x<-40||p.x>W+40||p.y<-30||p.y>H+30)p.life=0;
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('if0','#ff4400')),c1=hexToRgb(dc('if1','#ffff88')),c2=hexToRgb(dc('if2','#882200'));
+      const a=p.life*0.8;
+      if(p.type==='flame'){
+        const t=1-p.life;
+        const col=t<0.3?lerpColor(dc('if1','#ffff88'),dc('if0','#ff4400'),t/0.3):lerpColor(dc('if0','#ff4400'),dc('if2','#882200'),(t-0.3)/0.7);
+        const rgb=hexToRgb(col);
+        const g=rgrad(c,p.x,p.y,0,p.size,[[0,'rgba(255,255,180,'+a+')'],[0.3,`rgba(${rgb.r},${rgb.g},${rgb.b},${a*0.8})`],[1,'rgba(0,0,0,0)']]);
+        c.fillStyle=g;circ(c,p.x,p.y,p.size);
+      } else {
+        c.fillStyle=`rgba(${c1.r},${c1.g},${c1.b},${a*0.9})`;circ(c,p.x,p.y,p.size*0.4+0.1);
+      }
+      drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── SKYRIM ────────────────────────────────────────────────────,
+
+  // ── Flames (Skyrim) — llamarada mágica con fase crece→encoge
+  
+  /* 🔴 FLAMES (Skyrim - Destruction)
+   Llamarada mágica con fase crece→encoge.
+   Ondulación senoidal en X. */
+  skyFire:{
+    init(p){const ang=Math.random()*Math.PI*2,d=(Math.random()*0.4)*params.size*2;p.x=CX+Math.cos(ang)*d;p.y=CY+20;const s=params.speed*(0.8+Math.random()*1.2);p.vx=(Math.random()-.5)*s*0.6;p.vy=-(0.6+Math.random()*1.0)*s;p.life=1;p.decay=0.018+Math.random()*0.016;p.size=params.size*(0.4+Math.random()*0.8);p.initSize=p.size;p.seed=Math.random()*200;p.rot=Math.random()*Math.PI*2;p.rotSpeed=(Math.random()-.5)*.05;},
+    update(p){p.x+=p.vx+Math.sin(simTime*0.08+p.seed)*0.3*params.speed;p.y+=p.vy;p.vy-=0.015*params.speed;p.vx*=0.96;p.life-=p.decay;const t=1-p.life;p.size=t<0.2?p.initSize*(t/0.2):p.initSize*(1-(t-0.2)/0.8);p.size=Math.max(0.3,p.size);p.rot+=p.rotSpeed;},
+    draw(p,c){const t=1-p.life;let r,g,b,a;if(t<0.2){r=255;g=240;b=180;a=p.life*0.9;}else if(t<0.5){r=255;g=140;b=20;a=p.life*0.85;}else if(t<0.75){r=220;g=60;b=0;a=p.life*0.7;}else{r=140;g=20;b=0;a=p.life*0.4;}const gr=rgrad(c,p.x,p.y,0,p.size,[[0,`rgba(255,255,200,${a})`],[.35,`rgba(${r},${g},${b},${a})`],[1,`rgba(${r},0,0,0)`]]);c.fillStyle=gr;circ(c,p.x,p.y,p.size);drawTex(c,p.x,p.y,p.size,a,p.rot);}
+  },
+
+  // ── Frostbite (Skyrim) — cristales hexagonales y neblina orbitando
+  
+  /* 🔵 FROSTBITE (Skyrim - Destruction)
+   Cristales hexagonales y neblina orbitando.
+   Dos tipos: crystal (polígono 6 lados) y mist (gradiente). */
+  skyFrost:{
+    init(p){const ang=Math.random()*Math.PI*2,r=params.size*(0.5+Math.random()*1.5)*Math.max(0.3,params.spread)+params.size;p.orbitAngle=ang;p.orbitR=r;p.orbitSpeed=(Math.random()<.5?1:-1)*(0.03+Math.random()*0.04)*params.speed;p.x=CX+Math.cos(ang)*r;p.y=CY+Math.sin(ang)*r*0.6;p.life=1;p.decay=0.008+Math.random()*0.01;p.size=params.size*(0.15+Math.random()*0.5);p.type=Math.random()<0.6?'crystal':'mist';p.rot=Math.random()*Math.PI;p.rotSpeed=(Math.random()-.5)*0.05;},
+    update(p){p.orbitAngle+=p.orbitSpeed;p.x=CX+Math.cos(p.orbitAngle)*p.orbitR;p.y=CY+Math.sin(p.orbitAngle)*p.orbitR*0.6;p.orbitR*=0.995;p.rot+=p.rotSpeed;p.life-=p.decay;if(p.type==='mist')p.size+=0.08;},
+    draw(p,c){if(p.type==='crystal'){const a=p.life*0.9;c.save();c.translate(p.x,p.y);c.rotate(p.rot);c.beginPath();for(let i=0;i<6;i++){const a2=i*Math.PI/3;c.lineTo(Math.cos(a2)*p.size,Math.sin(a2)*p.size);}c.closePath();const g=c.createRadialGradient(0,0,0,0,0,p.size);g.addColorStop(0,`rgba(220,240,255,${a})`);g.addColorStop(0.5,`rgba(120,200,255,${a*0.8})`);g.addColorStop(1,`rgba(40,120,220,${a*0.3})`);c.fillStyle=g;c.fill();c.strokeStyle=`rgba(180,230,255,${a*0.6})`;c.lineWidth=0.5;c.stroke();c.restore();}else{const g=rgrad(c,p.x,p.y,0,p.size,[[0,`rgba(200,230,255,${p.life*0.25})`],[1,'rgba(80,160,255,0)']]);c.fillStyle=g;circ(c,p.x,p.y,p.size);}drawTex(c,p.x,p.y,p.size,p.life*0.9,p.rot);}
+  },
+
+  // ── Lightning (Skyrim) — arcos de rayo generados proceduralmente + trail
+  
+  /* ⚡ LIGHTNING (Skyrim - Destruction)
+   Arcos de rayo generados con segmentos zigzag.
+   Partículas trail + bolts procedurales. */
+  skyLightning:{bolts:[],boltTimer:0,
+    init(p){const ang=Math.random()*Math.PI*2,d=params.size*(0.2+Math.random()*0.8);p.x=CX+Math.cos(ang)*d;p.y=CY+Math.sin(ang)*d*0.6;p.vx=(Math.random()-.5)*3*params.speed;p.vy=(Math.random()-.5)*3*params.speed;p.life=1;p.decay=0.04+Math.random()*0.06;p.size=params.size*(0.1+Math.random()*0.3);p.trail=[];p.seed=Math.random()*100;p.rot=Math.atan2(p.vy,p.vx);},
+    update(p){p.trail.push({x:p.x,y:p.y});if(p.trail.length>6)p.trail.shift();p.x+=p.vx+Math.sin(simTime*0.3+p.seed)*1.5;p.y+=p.vy+Math.cos(simTime*0.3+p.seed*1.3)*1.5;p.vx*=0.92;p.vy*=0.92;p.life-=p.decay;},
+    drawBolts(c){this.boltTimer++;if(this.boltTimer>3){this.boltTimer=0;if(Math.random()<0.6){const ang=Math.random()*Math.PI*2,len=params.size*(2+Math.random()*3),pts=[{x:CX,y:CY}];let cx=CX,cy=CY;for(let i=0;i<5;i++){cx+=Math.cos(ang)*len/5+(Math.random()-.5)*params.size*1.5;cy+=Math.sin(ang)*len/5+(Math.random()-.5)*params.size*1.5;pts.push({x:cx,y:cy});}this.bolts.push({pts,life:1,decay:0.15+Math.random()*0.2});}}this.bolts=this.bolts.filter(b=>b.life>0);this.bolts.forEach(b=>{b.life-=b.decay;const a=b.life;c.save();c.strokeStyle=`rgba(100,150,255,${a*0.3})`;c.lineWidth=4;c.lineCap='round';c.lineJoin='round';c.beginPath();b.pts.forEach((p,i)=>i===0?c.moveTo(p.x,p.y):c.lineTo(p.x,p.y));c.stroke();c.strokeStyle=`rgba(220,235,255,${a*0.9})`;c.lineWidth=1.5;c.beginPath();b.pts.forEach((p,i)=>i===0?c.moveTo(p.x,p.y):c.lineTo(p.x,p.y));c.stroke();c.restore();});},
+    draw(p,c){for(let i=0;i<p.trail.length-1;i++){const t=i/p.trail.length,a=p.life*t*0.9;c.save();c.strokeStyle=`rgba(160,200,255,${a})`;c.lineWidth=p.size*(t*0.5+0.2);c.lineCap='round';c.beginPath();c.moveTo(p.trail[i].x,p.trail[i].y);c.lineTo(p.trail[i+1].x,p.trail[i+1].y);c.stroke();c.restore();}const g=rgrad(c,p.x,p.y,0,p.size*1.5,[[0,`rgba(220,235,255,${p.life*0.95})`],[.4,`rgba(80,140,255,${p.life*0.6})`],[1,'rgba(40,80,255,0)']]);c.fillStyle=g;circ(c,p.x,p.y,p.size*1.5);drawTex(c,p.x,p.y,p.size,p.life,p.rot);}
+  },
+
+  // ── Healing (Skyrim) — orbes dorados en órbita + cruces de luz
+  
+  /* 💛 HEALING (Skyrim - Restoration)
+   Orbes dorados en órbita + cruces de luz.
+   Dos tipos: orb (gradiente pulsante) y spark (fillRect cruz). */
+  skyHeal:{
+    init(p){const ang=Math.random()*Math.PI*2,r=params.size*(0.5+Math.random()*1.5);p.orbitAngle=ang;p.orbitR=r;p.orbitSpeed=(0.04+Math.random()*0.03)*params.speed*(Math.random()<.5?1:-1);p.x=CX+Math.cos(ang)*r;p.y=CY;p.vy=-(0.3+Math.random()*0.4)*params.speed;p.life=1;p.decay=0.007+Math.random()*0.008;p.size=params.size*(0.2+Math.random()*0.5);p.type=Math.random()<0.7?'orb':'spark';p.pulse=Math.random()*Math.PI*2;p.rot=ang;},
+    update(p){p.pulse+=0.12;p.orbitAngle+=p.orbitSpeed;p.orbitR*=0.998;p.x=CX+Math.cos(p.orbitAngle)*p.orbitR;p.y+=p.vy;p.life-=p.decay;p.rot=p.orbitAngle;},
+    draw(p,c){const pulse=0.8+Math.sin(p.pulse)*0.2;if(p.type==='orb'){const a=p.life*0.9;const g=rgrad(c,p.x,p.y,0,p.size*pulse*2,[[0,`rgba(255,255,200,${a})`],[.3,`rgba(255,220,80,${a*0.9})`],[.6,`rgba(255,180,20,${a*0.6})`],[1,'rgba(200,120,0,0)']]);c.fillStyle=g;circ(c,p.x,p.y,p.size*pulse*2);}else{const a=p.life*0.8,s=p.size*1.5;c.save();c.translate(p.x,p.y);c.fillStyle=`rgba(255,255,220,${a})`;c.fillRect(-s*.15,-s,s*.3,s*2);c.fillRect(-s,-s*.15,s*2,s*.3);c.restore();}drawTex(c,p.x,p.y,p.size,p.life*pulse,p.rot);}
+  },
+
+  // ── Alteration (Skyrim) — partículas en planos orbitales inclinados
+  
+  /* 🔷 ALTERATION (Skyrim)
+   Partículas en planos orbitales inclinados (orbitTilt).
+   Dan sensación de órbitas en 3D proyectadas en 2D. */
+  skyAlteration:{
+    init(p){const ang=Math.random()*Math.PI*2,r=params.size*(1+Math.random()*2)*Math.max(0.3,params.spread);p.orbitAngle=ang;p.orbitR=r;p.orbitTilt=Math.random()*Math.PI;p.orbitSpeed=(Math.random()<.5?1:-1)*(0.025+Math.random()*0.04)*params.speed;p.x=CX+Math.cos(ang)*r;p.y=CY+Math.sin(ang)*r*Math.sin(p.orbitTilt)*0.5;p.life=1;p.decay=0.005+Math.random()*0.006;p.size=params.size*(0.1+Math.random()*0.3);p.hue=190+Math.random()*40;p.pulse=Math.random()*Math.PI*2;p.rot=ang;},
+    update(p){p.orbitAngle+=p.orbitSpeed;p.pulse+=0.08;p.x=CX+Math.cos(p.orbitAngle)*p.orbitR;p.y=CY+Math.sin(p.orbitAngle)*p.orbitR*Math.sin(p.orbitTilt)*0.5;p.life-=p.decay;p.rot=p.orbitAngle;},
+    draw(p,c){const a=p.life*(0.7+Math.sin(p.pulse)*0.3);const g=rgrad(c,p.x,p.y,0,p.size*2,[[0,`rgba(200,220,255,${a})`],[.4,`hsla(${p.hue},80%,75%,${a*0.7})`],[1,`hsla(${p.hue},100%,60%,0)`]]);c.fillStyle=g;circ(c,p.x,p.y,p.size*2);c.fillStyle=`rgba(230,240,255,${a*0.8})`;circ(c,p.x,p.y,p.size*0.4);drawTex(c,p.x,p.y,p.size,a,p.rot);}
+  },
+
+  // ── Soul Trap (Skyrim) — espiral absorbente: el radio decrece hasta el centro
+  
+  /* 💜 SOUL TRAP (Skyrim - Conjuration)
+   Espiral absorbente: radio decrece hasta llegar al centro.
+   Color intensifica a medida que se acerca (t = 1-orbitR/maxR). */
+  skySoulTrap:{
+    init(p){const ang=Math.random()*Math.PI*2,sR=params.size*(2+Math.random()*3)*Math.max(0.5,params.spread);p.orbitAngle=ang;p.orbitR=sR;p.decayR=0.3+Math.random()*0.4;p.orbitSpeed=(Math.random()<.5?1:-1)*(0.06+Math.random()*0.06)*params.speed;p.x=CX+Math.cos(ang)*sR;p.y=CY+Math.sin(ang)*sR*0.5;p.life=1;p.decay=0.008+Math.random()*0.006;p.size=params.size*(0.15+Math.random()*0.4);p.type=Math.random()<0.5?'soul':'wisp';p.rot=ang;},
+    update(p){p.orbitAngle+=p.orbitSpeed;p.orbitR=Math.max(0,p.orbitR-p.decayR);p.x=CX+Math.cos(p.orbitAngle)*p.orbitR;p.y=CY+Math.sin(p.orbitAngle)*p.orbitR*0.5;p.life-=p.decay+(p.orbitR<2?0.05:0);p.rot=p.orbitAngle;},
+    draw(p,c){const a=p.life*0.85,t=Math.max(0,1-p.orbitR/(params.size*5*Math.max(0.5,params.spread)||1)),r2=Math.max(0.5,p.size*(1+t));if(p.type==='soul'){const g=rgrad(c,p.x,p.y,0,r2*2,[[0,`rgba(240,200,255,${a})`],[.3,`rgba(${Math.floor(150+t*80)},40,220,${a*0.9})`],[.7,`rgba(80,0,160,${a*0.5})`],[1,'rgba(40,0,80,0)']]);c.fillStyle=g;circ(c,p.x,p.y,r2*2);}else{c.save();c.translate(p.x,p.y);c.fillStyle=`rgba(200,100,255,${a*0.6})`;for(let i=0;i<3;i++){c.rotate(Math.PI*2/3);c.fillRect(-r2*.15,0,r2*.3,r2);}c.restore();}drawTex(c,p.x,p.y,p.size,a,p.rot);}
+  },
+
+  // ── Ward (Skyrim) — escudo elíptico pulsante
+  
+  /* 🛡 WARD (Skyrim - Restoration)
+   Escudo elíptico pulsante (scale 1,0.55).
+   Dos tipos: escudo (gradiente) y chispa (punto). */
+  skyWard:{
+    init(p){const ang=Math.random()*Math.PI*2,r=params.size*(2.5+Math.random()*1.5)*Math.max(0.5,params.spread);p.orbitAngle=ang;p.orbitR=r;p.orbitSpeed=(Math.random()-.5)*0.01*params.speed;p.x=CX+Math.cos(ang)*r;p.y=CY+Math.sin(ang)*r*0.55;p.life=1;p.decay=0.004+Math.random()*0.005;p.size=params.size*(0.1+Math.random()*0.35);p.pulse=Math.random()*Math.PI*2;p.type=Math.random()<0.5?'shield':'spark';p.rot=ang;},
+    update(p){p.pulse+=0.07;p.orbitAngle+=p.orbitSpeed;p.x=CX+Math.cos(p.orbitAngle)*p.orbitR+(Math.random()-.5)*0.5;p.y=CY+Math.sin(p.orbitAngle)*p.orbitR*0.55+(Math.random()-.5)*0.5;p.life-=p.decay;p.rot=p.orbitAngle;},
+    draw(p,c){const pulse=0.7+Math.sin(p.pulse)*0.3,a=p.life*pulse*0.9;if(p.type==='shield'){const g=rgrad(c,p.x,p.y,0,p.size*2.5,[[0,`rgba(220,240,255,${a})`],[.4,`rgba(80,160,255,${a*0.7})`],[1,'rgba(20,80,200,0)']]);c.fillStyle=g;circ(c,p.x,p.y,p.size*2.5);}else{c.fillStyle=`rgba(255,255,255,${a*0.9})`;circ(c,p.x,p.y,p.size*0.5);c.fillStyle=`rgba(120,200,255,${a*0.5})`;circ(c,p.x,p.y,p.size*1.2);}drawTex(c,p.x,p.y,p.size,a,p.rot);}
+  },
+
+  // ── Necromancy (Skyrim) — polvo verde en órbita con efecto ellipse
+  
+  /* 💀 NECROMANCY (Skyrim - Conjuration)
+   Polvo verde en órbita con forma elíptica.
+   Dos tipos: dust (círculo) y wisp (ellipse rotada). */
+  skyNecro:{
+    init(p){const ang=Math.random()*Math.PI*2,sR=params.size*(0.5+Math.random()*2.5)*Math.max(0.3,params.spread);p.orbitAngle=ang;p.orbitR=sR;p.orbitSpeed=(Math.random()<.5?1:-1)*(0.02+Math.random()*0.05)*params.speed;p.x=CX+Math.cos(ang)*sR;p.y=CY+Math.sin(ang)*sR*0.5;p.vy=-(Math.random()*0.3)*params.speed;p.life=1;p.decay=0.007+Math.random()*0.008;p.size=params.size*(0.12+Math.random()*0.4);p.type=Math.random()<0.6?'dust':'wisp';p.rot=Math.random()*Math.PI;p.seed=Math.random()*200;},
+    update(p){p.orbitAngle+=p.orbitSpeed;p.x=CX+Math.cos(p.orbitAngle)*p.orbitR+Math.sin(simTime*0.04+p.seed)*0.4;p.y+=p.vy;p.vy-=0.002;p.life-=p.decay;p.rot+=0.03;if(p.type==='dust')p.size+=0.04;},
+    draw(p,c){const a=p.life*0.8;if(p.type==='dust'){const g=rgrad(c,p.x,p.y,0,p.size,[[0,`rgba(180,255,140,${a*0.7})`],[.4,`rgba(60,180,40,${a*0.5})`],[1,'rgba(20,80,10,0)']]);c.fillStyle=g;circ(c,p.x,p.y,p.size);}else{c.save();c.translate(p.x,p.y);c.rotate(p.rot);const g=c.createRadialGradient(0,0,0,0,0,p.size*1.5);g.addColorStop(0,`rgba(200,255,160,${a})`);g.addColorStop(0.5,`rgba(40,150,20,${a*0.6})`);g.addColorStop(1,'rgba(0,60,0,0)');c.fillStyle=g;c.beginPath();c.ellipse(0,0,p.size*1.2,p.size,0,0,Math.PI*2);c.fill();c.restore();}drawTex(c,p.x,p.y,p.size,a,p.rot);}
+  },
+
+  // ── NUEVOS ────────────────────────────────────────────────────,
+
+  // ── Meteoros — trail 18 pts, sparks laterales, dirección con dial
+  
+  /* ☄️ METEOROS
+   Caen según meteorAngle (dial configurable).
+   Trail de 18 puntos + sparks laterales aleatorios.
+   Spawn distribuido en el 60% del recorrido para llenado inmediato. */
+  meteors:{
+    init(p){
+      // Spawn desde el borde opuesto a la dirección de viaje
+      const rad=(meteorAngle-90)*Math.PI/180; // convertir a radianes (0°=arriba)
+      const spd=(3+Math.random()*4)*params.speed*0.6;
+      const spread=Math.max(0.1,params.spread)*0.3;
+      // dirección base + pequeña variación aleatoria
+      const jitter=(Math.random()-.5)*0.15;
+      p.vx=Math.sin(rad+jitter)*spd;
+      p.vy=-Math.cos(rad+jitter)*spd;
+      // spawn desde borde opuesto
+      const ox=-Math.sin(rad),oy=Math.cos(rad); // vector opuesto
+      const t=Math.random();
+      // offset 1.0 = cubre toda la pantalla desde el primer frame
+      const offset=Math.random();
+      if(Math.abs(ox)>Math.abs(oy)){
+        // entra por izquierda/derecha → distribución vertical cubre H completo
+        p.x = ox>0 ? -20 + ox*offset*W : W+20 + ox*offset*W;
+        p.y = t*H;
+      } else {
+        // entra por arriba/abajo → distribución horizontal cubre W completo
+        p.x=t*W*1.2-W*0.1;
+        p.y=(oy>0?-20:H+20) + oy*offset*H;
+      }
+      p.life=1;p.decay=0.01+Math.random()*0.008;
+      p.size=params.size*(0.4+Math.random()*0.8);
+      p.trail=[];p.rot=Math.atan2(p.vy,p.vx);p.seed=Math.random()*100;p.sparks=[];
+    },
+    update(p){
+      p.trail.push({x:p.x,y:p.y,s:p.size});if(p.trail.length>18)p.trail.shift();
+      p.x+=p.vx;p.y+=p.vy;p.vy+=0.05*params.speed;p.vx+=(Math.random()-.5)*0.06;
+      p.life-=p.decay;if(p.y>H+40||p.y<-H||p.x>W+40||p.x<-40)p.life=0;
+      if(Math.random()<0.4)p.sparks.push({x:p.x,y:p.y,vx:(Math.random()-.5)*2.5,vy:(Math.random()-.5)*2.5-0.5,life:0.8,decay:0.06+Math.random()*0.04,s:p.size*0.2});
+      p.sparks=p.sparks.filter(s=>{s.x+=s.vx;s.y+=s.vy;s.vy+=0.04;s.life-=s.decay;return s.life>0;});
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('mc0','#ffffff')),c1=hexToRgb(dc('mc1','#ff8800')),c2=hexToRgb(dc('mc2','#ff2200'));
+      for(let i=0;i<p.trail.length-1;i++){const t=i/p.trail.length,a=t*p.life*0.65;const col=lerpColor(dc('mc2','#ff2200'),dc('mc1','#ff8800'),t);const rgb=hexToRgb(col);const g=rgrad(c,p.trail[i].x,p.trail[i].y,0,p.trail[i].s*(t*0.4+0.1)+0.1,[[0,`rgba(${rgb.r},${rgb.g},${rgb.b},${a})`],[1,`rgba(${rgb.r},0,0,0)`]]);c.fillStyle=g;circ(c,p.trail[i].x,p.trail[i].y,p.trail[i].s*(t*0.4+0.1)+0.1);}
+      const gr=rgrad(c,p.x,p.y,0,p.size*1.5,[[0,`rgba(${c0.r},${c0.g},${c0.b},${p.life})`],[0.4,`rgba(${c1.r},${c1.g},${c1.b},${p.life*0.8})`],[1,`rgba(${c2.r},${c2.g},${c2.b},0)`]]);
+      c.fillStyle=gr;circ(c,p.x,p.y,p.size*1.5);
+      p.sparks.forEach(s=>{const a=s.life*0.8;c.fillStyle=`rgba(${c1.r},${c1.g},${c1.b},${a})`;circ(c,s.x,s.y,Math.max(0.2,s.s));});
+      drawTex(c,p.x,p.y,p.size,p.life,p.rot);
+    }
+  },
+
+  // ── Nieve — 3 tipos (copo 6 brazos / bola / cristal), wobble senoidal
+  
+  /* ❄️ NIEVE
+   3 tipos: copo (6 brazos con ramas), bola suave, cristal hexagonal.
+   Wobble senoidal en X. Spawn distribuido en altura. */
+  snow:{
+    init(p){
+      p.x=Math.random()*W;
+      p.y=-10-Math.random()*H; // spawn distribuido a lo largo de la altura
+      p.vx=(Math.random()-.5)*0.5*Math.max(0.1,params.spread);
+      p.vy=(1.0+Math.random()*1.5)*params.speed*0.5; // velocidad x4 más rápida
+      p.life=1;p.decay=0;p.size=params.size*(0.1+Math.random()*0.4);
+      p.wobble=Math.random()*Math.PI*2;p.wobbleSpeed=0.03+Math.random()*0.04;
+      p.rot=Math.random()*Math.PI*2;p.rotSpeed=(Math.random()-.5)*0.04;
+      p.type=Math.floor(Math.random()*3);
+    },
+    update(p){p.wobble+=p.wobbleSpeed;p.x+=p.vx+Math.sin(p.wobble)*0.4;p.y+=p.vy;p.rot+=p.rotSpeed;if(p.y>H+10||p.x>W+20||p.x<-20)p.life=0;},
+    draw(p,c){
+      const c0=hexToRgb(dc('sc0','#e8f4ff')),c1=hexToRgb(dc('sc1','#ffffff'));
+      const a=0.75+Math.sin(p.wobble*2)*0.15;
+      if(p.type===0){c.save();c.translate(p.x,p.y);c.rotate(p.rot);c.strokeStyle=`rgba(${c1.r},${c1.g},${c1.b},${a})`;c.lineWidth=p.size*0.25;for(let i=0;i<6;i++){c.save();c.rotate(i*Math.PI/3);c.beginPath();c.moveTo(0,0);c.lineTo(0,p.size);c.moveTo(0,p.size*0.4);c.lineTo(p.size*0.3,p.size*0.65);c.moveTo(0,p.size*0.4);c.lineTo(-p.size*0.3,p.size*0.65);c.stroke();c.restore();}c.restore();}
+      else if(p.type===1){const g=rgrad(c,p.x,p.y,0,p.size,[[0,`rgba(${c1.r},${c1.g},${c1.b},${a})`],[0.5,`rgba(${c0.r},${c0.g},${c0.b},${a*0.6})`],[1,`rgba(${c0.r},${c0.g},${c0.b},0)`]]);c.fillStyle=g;circ(c,p.x,p.y,p.size);}
+      else{c.save();c.translate(p.x,p.y);c.rotate(p.rot);c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${a*0.8})`;c.lineWidth=p.size*0.2;c.beginPath();for(let i=0;i<6;i++){const a2=i*Math.PI/3;c.lineTo(Math.cos(a2)*p.size,Math.sin(a2)*p.size);}c.closePath();c.stroke();c.restore();}
+      drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Mar — olas senoidales, color interpolado por profundidad
+  
+  /* 🌊 MAR
+   Partículas con movimiento senoidal vertical (y = baseY + sin(phase)*amp).
+   Color interpolado por profundidad entre espuma y fondo. */
+  ocean:{
+    init(p){
+      p.x=Math.random()*W;p.y=H*0.45+Math.random()*H*0.5;p.baseY=p.y;
+      p.phase=Math.random()*Math.PI*2;p.phaseSpeed=(0.02+Math.random()*0.02)*params.speed;
+      p.amplitude=(params.size*0.5+Math.random()*params.size)*Math.max(0.3,params.spread+0.5);
+      p.vx=(Math.random()-.5)*0.3*params.speed;
+      p.life=1;p.decay=0.002+Math.random()*0.003;p.size=params.size*(0.4+Math.random()*0.8);p.grow=0.02;
+      p.type=Math.random()<0.7?'wave':'foam';p.rot=0;
+    },
+    update(p){p.phase+=p.phaseSpeed;p.x+=p.vx;p.y=p.baseY+Math.sin(p.phase)*p.amplitude;if(p.type==='wave')p.size+=p.grow;p.life-=p.decay;if(p.x<-20)p.x=W+10;if(p.x>W+20)p.x=-10;},
+    draw(p,c){
+      const c0=hexToRgb(dc('oc0','#0077cc')),c1=hexToRgb(dc('oc1','#88ddff')),c2=hexToRgb(dc('oc2','#003366'));
+      const a=p.life*(0.4+Math.sin(p.phase)*0.1);
+      const depth=Math.max(0,Math.min(1,(p.y-H*0.45)/(H*0.5)));
+      const r=Math.round(c1.r+(c2.r-c1.r)*depth),g2=Math.round(c1.g+(c2.g-c1.g)*depth),b=Math.round(c1.b+(c2.b-c1.b)*depth);
+      if(p.type==='wave'){const gr=rgrad(c,p.x,p.y,0,p.size*1.5,[[0,`rgba(${c0.r},${c0.g},${c0.b},${a})`],[0.5,`rgba(${r},${g2},${b},${a*0.6})`],[1,`rgba(${c2.r},${c2.g},${c2.b},0)`]]);c.fillStyle=gr;circ(c,p.x,p.y,p.size*1.5);}
+      else{c.fillStyle=`rgba(${c1.r},${c1.g},${c1.b},${a*0.6})`;circ(c,p.x,p.y,p.size*0.4);}
+      drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Sangre — gotas elongadas con gravedad, charco al tocar el suelo
+  
+  /* 🩸 SANGRE
+   Gotas elongadas (scale 1, stretched) con trail y gravedad.
+   Al tocar floorY se aplanan (scale 1, 0.2) formando un charco. */
+  blood:{
+    init(p){
+      const ox=CX+(Math.random()-.5)*params.size*3;
+      p.x=ox;p.y=30+Math.random()*20;
+      p.vx=(Math.random()-.5)*1.2*params.speed;p.vy=(0.5+Math.random()*1.5)*params.speed;
+      p.life=1;p.decay=0.005+Math.random()*0.004;p.size=params.size*(0.12+Math.random()*0.5);
+      p.type=Math.random()<0.6?'drop':'splat';p.stretched=0.3+Math.random()*0.5;
+      p.trail=[];p.rot=Math.atan2(p.vy,p.vx);p.onFloor=false;p.floorY=H*0.8+Math.random()*H*0.15;
+    },
+    update(p){
+      if(!p.onFloor){p.trail.push({x:p.x,y:p.y});if(p.trail.length>8)p.trail.shift();p.x+=p.vx;p.y+=p.vy;p.vy+=0.1*params.speed;p.vx*=0.99;if(p.y>=p.floorY){p.onFloor=true;p.y=p.floorY;p.size*=1.5;}}
+      else{p.size+=0.1;}
+      p.life-=p.decay+(p.onFloor?0.002:0);
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('bc0','#cc0000')),c1=hexToRgb(dc('bc1','#880000'));
+      const a=p.life*0.9;
+      if(!p.onFloor){
+        c.save();c.translate(p.x,p.y);c.rotate(p.rot+Math.PI/2);c.scale(1,p.stretched);
+        const g=rgrad(c,0,0,0,p.size,[[0,`rgba(${c0.r},${c0.g},${c0.b},${a})`],[0.6,`rgba(${c1.r},${c1.g},${c1.b},${a*0.7})`],[1,`rgba(${c1.r},0,0,0)`]]);
+        c.fillStyle=g;circ(c,0,0,p.size);c.restore();
+        for(let i=0;i<p.trail.length-1;i++){const t=i/p.trail.length;c.fillStyle=`rgba(${c1.r},${c1.g},${c1.b},${a*t*0.4})`;circ(c,p.trail[i].x,p.trail[i].y,p.size*(t*0.3+0.05)+0.05);}
+      }else{
+        c.save();c.scale(1,0.2);const g=rgrad(c,p.x,p.y/0.2,0,p.size,[[0,`rgba(${c1.r},${c1.g},${c1.b},${a*0.8})`],[1,`rgba(${c0.r},0,0,0)`]]);c.fillStyle=g;circ(c,p.x,p.y/0.2,p.size);c.restore();
+      }
+      drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Aura — anillos elípticos expansivos + partículas orbitando + glow central
+  
+  /* 🔵 AURA
+   Anillos elípticos (scale 1, 0.5) que se expanden cada 20 frames.
+   Partículas en órbita + glow central pulsante. */
+  aura:{
+    rings:[],ringTimer:0,
+    init(p){
+      const ang=Math.random()*Math.PI*2,r=params.size*(1.5+Math.random()*2)*Math.max(0.4,params.spread+0.3);
+      p.orbitAngle=ang;p.orbitR=r;p.orbitSpeed=(Math.random()<.5?1:-1)*(0.04+Math.random()*0.04)*params.speed;
+      p.x=CX+Math.cos(ang)*r;p.y=CY+Math.sin(ang)*r*0.5;
+      p.life=1;p.decay=0.005+Math.random()*0.005;p.size=params.size*(0.15+Math.random()*0.3);p.pulse=Math.random()*Math.PI*2;p.rot=ang;
+    },
+    update(p){p.orbitAngle+=p.orbitSpeed;p.pulse+=0.07;p.x=CX+Math.cos(p.orbitAngle)*p.orbitR;p.y=CY+Math.sin(p.orbitAngle)*p.orbitR*0.5;p.life-=p.decay;p.rot=p.orbitAngle;},
+    drawRings(c){
+      this.ringTimer++;if(this.ringTimer>20){this.ringTimer=0;this.rings.push({r:params.size*1.5,life:1,decay:0.022+Math.random()*0.015,maxR:params.size*(4+Math.random()*3)*Math.max(0.5,params.spread+0.3)});}
+      this.rings=this.rings.filter(r=>r.life>0);
+      this.rings.forEach(ring=>{ring.r+=(ring.maxR-ring.r)*0.05;ring.life-=ring.decay;const a=ring.life;const c1=hexToRgb(dc('ac1','#00ddff')),c0=hexToRgb(dc('ac0','#ffffff'));c.save();c.translate(CX,CY);c.scale(1,0.5);c.strokeStyle=`rgba(${c1.r},${c1.g},${c1.b},${a*0.7})`;c.lineWidth=2.5;c.beginPath();c.arc(0,0,ring.r,0,Math.PI*2);c.stroke();c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${a*0.3})`;c.lineWidth=5;c.beginPath();c.arc(0,0,ring.r,0,Math.PI*2);c.stroke();c.restore();});
+      const c1r=hexToRgb(dc('ac1','#00ddff'));const pulse=0.7+Math.sin(simTime*0.05)*0.3;const g=rgrad(c,CX,CY,0,params.size*3*pulse,[[0,`rgba(255,255,255,${pulse*0.6})`],[0.3,`rgba(${c1r.r},${c1r.g},${c1r.b},${pulse*0.4})`],[1,'rgba(0,0,0,0)']]);c.fillStyle=g;circ(c,CX,CY,params.size*3*pulse);
+    },
+    draw(p,c){
+      const a=p.life*(0.6+Math.sin(p.pulse)*0.3);
+      const c0=hexToRgb(dc('ac0','#ffffff')),c1=hexToRgb(dc('ac1','#00ddff')),c2=hexToRgb(dc('ac2','#0044cc'));
+      const g=rgrad(c,p.x,p.y,0,p.size*2.5,[[0,`rgba(${c0.r},${c0.g},${c0.b},${a})`],[0.4,`rgba(${c1.r},${c1.g},${c1.b},${a*0.7})`],[1,`rgba(${c2.r},${c2.g},${c2.b},0)`]]);
+      c.fillStyle=g;circ(c,p.x,p.y,p.size*2.5);drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Chorro — fuente: partículas suben y caen por gravedad, trail 10 pts
+  
+  /* 💧 CHORRO
+   Partículas suben y caen por gravedad (vy += 0.06).
+   Trail de 10 puntos. Tipo stream (gradiente) o drop (punto). */
+  waterjet:{
+    init(p){
+      const spread=Math.max(0.1,params.spread);
+      p.x=CX+(Math.random()-.5)*params.size*spread*2;p.y=H*0.75;
+      const spd=(1.5+Math.random()*2)*params.speed;
+      p.vx=(Math.random()-.5)*0.3*spread*spd;p.vy=-(1.0+Math.random()*2.0)*spd;
+      p.life=1;p.decay=0.012+Math.random()*0.01;p.size=params.size*(0.1+Math.random()*0.35);
+      p.type=Math.random()<0.6?'stream':'drop';p.trail=[];p.rot=Math.atan2(p.vy,p.vx);
+    },
+    update(p){p.trail.push({x:p.x,y:p.y});if(p.trail.length>10)p.trail.shift();p.x+=p.vx;p.y+=p.vy;p.vy+=0.06*params.speed;p.vx+=(Math.random()-.5)*0.08;p.life-=p.decay;},
+    draw(p,c){
+      const c0=hexToRgb(dc('wc0','#88ccff')),c1=hexToRgb(dc('wc1','#ffffff'));const a=p.life*0.85;
+      for(let i=0;i<p.trail.length-1;i++){const t=i/p.trail.length,tt=t*0.4;c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${a*tt})`;c.lineWidth=p.size*(tt*0.5+0.05)+0.05;c.lineCap='round';c.beginPath();c.moveTo(p.trail[i].x,p.trail[i].y);c.lineTo(p.trail[i+1].x,p.trail[i+1].y);c.stroke();}
+      const g=rgrad(c,p.x,p.y,0,p.size*1.5+0.1,[[0,`rgba(${c1.r},${c1.g},${c1.b},${a})`],[0.4,`rgba(${c0.r},${c0.g},${c0.b},${a*0.7})`],[1,`rgba(${c0.r},${c0.g},${c0.b},0)`]]);
+      c.fillStyle=g;circ(c,p.x,p.y,p.size*1.5+0.1);drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Ring Burst — anillos circulares cada 8 frames + partículas en órbita
+  
+  /* ⭕ RING BURST
+   Anillos circulares que se expanden cada 8 frames.
+   Partículas en órbita + glow exterior del anillo. */
+  ringburst:{
+    rings:[],ringTimer:0,
+    init(p){
+      const ang=Math.random()*Math.PI*2,r=params.size*(1+Math.random()*3)*Math.max(0.3,params.spread+0.3);
+      p.orbitAngle=ang;p.orbitR=r;p.orbitSpeed=(Math.random()<.5?1:-1)*(0.05+Math.random()*0.05)*params.speed;
+      p.x=CX+Math.cos(ang)*r;p.y=CY+Math.sin(ang)*r*0.5;
+      p.life=1;p.decay=0.007+Math.random()*0.007;p.size=params.size*(0.1+Math.random()*0.25);p.pulse=Math.random()*Math.PI*2;p.rot=ang;
+    },
+    update(p){p.orbitAngle+=p.orbitSpeed;p.pulse+=0.1;p.x=CX+Math.cos(p.orbitAngle)*p.orbitR;p.y=CY+Math.sin(p.orbitAngle)*p.orbitR*0.5;p.life-=p.decay;p.rot=p.orbitAngle;},
+    drawRings(c){
+      this.ringTimer++;if(this.ringTimer>8){this.ringTimer=0;this.rings.push({r:params.size*0.5,life:1,decay:0.02,maxR:params.size*(3+Math.random()*4)*Math.max(0.3,params.spread+0.3)});}
+      this.rings=this.rings.filter(r=>r.life>0);
+      this.rings.forEach(ring=>{ring.r+=(ring.maxR-ring.r)*0.07;ring.life-=ring.decay;const a=ring.life;const c0=hexToRgb(dc('rc0','#00ffcc')),cg=hexToRgb(dc('rc2','#004488'));c.save();c.translate(CX,CY);c.strokeStyle=`rgba(${cg.r},${cg.g},${cg.b},${a*0.3})`;c.lineWidth=8;c.beginPath();c.arc(0,0,ring.r,0,Math.PI*2);c.stroke();c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${a*0.9})`;c.lineWidth=1.8;c.beginPath();c.arc(0,0,ring.r,0,Math.PI*2);c.stroke();c.restore();});
+    },
+    draw(p,c){
+      const a=p.life*(0.7+Math.sin(p.pulse)*0.3);const c0=hexToRgb(dc('rc0','#00ffcc')),c1=hexToRgb(dc('rc1','#ffffff'));
+      const g=rgrad(c,p.x,p.y,0,p.size*2,[[0,`rgba(${c1.r},${c1.g},${c1.b},${a})`],[0.4,`rgba(${c0.r},${c0.g},${c0.b},${a*0.7})`],[1,`rgba(${c0.r},${c0.g},${c0.b},0)`]]);
+      c.fillStyle=g;circ(c,p.x,p.y,p.size*2);drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Magma — lava ondulante + burbujas que suben y revientan al llegar arriba
+  
+  /* 🌋 MAGMA
+   Lava ondulante en zona inferior + burbujas que suben.
+   Burbujas mueren al llegar a H*0.5. Gradiente de fondo. */
+  magma:{
+    lavaTime:0,
+    init(p){
+      p.x=Math.random()*W;p.y=H*0.5+Math.random()*H*0.45;p.baseY=p.y;
+      p.phase=Math.random()*Math.PI*2;p.phaseSpeed=(0.015+Math.random()*0.02)*params.speed;
+      p.vx=(Math.random()-.5)*0.4*params.speed;
+      p.life=1;p.decay=0.003+Math.random()*0.003;p.size=params.size*(0.5+Math.random()*1.2);
+      p.type=Math.random()<0.3?'bubble':'lava';p.rot=0;p.bubbleY=0;
+      if(p.type==='bubble'){p.bubbleStartY=p.y;p.bubbleRise=0.4+Math.random()*0.5;}
+    },
+    update(p){p.phase+=p.phaseSpeed;if(p.type==='lava'){p.x+=p.vx;p.y=p.baseY+Math.sin(p.phase)*params.size*0.6;p.size+=0.02;}else{p.bubbleY+=p.bubbleRise*params.speed;p.y=p.bubbleStartY-p.bubbleY;p.x+=Math.sin(p.phase)*0.5;if(p.y<H*0.5)p.life=0;}p.life-=p.decay;if(p.x<-20)p.x=W+10;if(p.x>W+20)p.x=-10;},
+    drawBase(c){
+      this.lavaTime+=0.005;
+      const c0=hexToRgb(dc('mgc0','#221100')),c2=hexToRgb(dc('mgc2','#ffcc00'));
+      const gl=c.createLinearGradient(0,H*0.5,0,H);gl.addColorStop(0,`rgba(${c2.r},${c2.g},${c2.b},0.04)`);gl.addColorStop(0.5,`rgba(${c0.r},${Math.min(255,c0.g*2)},${c0.b},0.12)`);gl.addColorStop(1,`rgba(${c0.r},${c0.g},${c0.b},0.25)`);c.fillStyle=gl;c.fillRect(0,H*0.5,W,H*0.5);
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('mgc0','#221100')),c1=hexToRgb(dc('mgc1','#ff4400')),c2=hexToRgb(dc('mgc2','#ffcc00'));
+      const depth=Math.max(0,Math.min(1,(p.y-H*0.5)/(H*0.45)));const a=p.life*(0.5+Math.sin(p.phase)*0.15);
+      if(p.type==='lava'){const hot=lerpColor(dc('mgc1','#ff4400'),dc('mgc2','#ffcc00'),Math.max(0,1-depth));const rgb=hexToRgb(hot);const g=rgrad(c,p.x,p.y,0,p.size*1.5,[[0,`rgba(${c2.r},${c2.g},${c2.b},${a})`],[0.4,`rgba(${rgb.r},${rgb.g},${rgb.b},${a*0.7})`],[1,`rgba(${c0.r},${c0.g},${c0.b},0)`]]);c.fillStyle=g;circ(c,p.x,p.y,p.size*1.5);}
+      else{c.save();c.globalAlpha=a*0.6;c.strokeStyle=`rgba(${c2.r},${c2.g},${c2.b},0.8)`;c.lineWidth=1.2;c.beginPath();c.arc(p.x,p.y,p.size*0.8,0,Math.PI*2);c.stroke();c.restore();}
+      drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+
+  // ── Cascada — stream cae, salpica al tocar splashY, trail 12 pts
+  
+  /* 🏔 CASCADA
+   Stream cae desde arriba, salpica al tocar splashY.
+   Después del splash: vy negativo, decay doble, trail 12 pts. */
+  waterfall:{
+    init(p){
+      const spread=Math.max(0.2,params.spread)*params.size*2;
+      p.x=CX+(Math.random()-.5)*spread;p.y=-5-Math.random()*20;
+      p.vx=(Math.random()-.5)*0.4*params.speed;p.vy=(1.5+Math.random()*2)*params.speed*0.7;
+      p.life=1;p.decay=0.005+Math.random()*0.004;p.size=params.size*(0.15+Math.random()*0.5);
+      p.type=Math.random()<0.6?'stream':'spray';p.trail=[];p.rot=Math.PI/2;
+      p.splashed=false;p.splashY=H*0.65+Math.random()*H*0.2;
+    },
+    update(p){
+      p.trail.push({x:p.x,y:p.y});if(p.trail.length>12)p.trail.shift();
+      p.x+=p.vx;p.y+=p.vy;p.vy+=0.03*params.speed;p.vx*=0.99;
+      if(!p.splashed&&p.y>p.splashY){p.splashed=true;p.vx=(Math.random()-.5)*2;p.vy=-(0.5+Math.random())*params.speed;p.size*=0.6;p.decay*=2;}
+      if(p.y>H+30)p.life=0;p.life-=p.decay;
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('wfc0','#88ccff')),c1=hexToRgb(dc('wfc1','#ddeeff')),c2=hexToRgb(dc('wfc2','#004488'));const a=p.life*0.8;
+      for(let i=0;i<p.trail.length-1;i++){const t=i/p.trail.length;c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${a*t*0.5})`;c.lineWidth=p.size*(t*0.4+0.08)+0.05;c.lineCap='round';c.beginPath();c.moveTo(p.trail[i].x,p.trail[i].y);c.lineTo(p.trail[i+1].x,p.trail[i+1].y);c.stroke();}
+      if(p.type==='stream'){const g=rgrad(c,p.x,p.y,0,p.size*1.5+0.1,[[0,`rgba(${c1.r},${c1.g},${c1.b},${a})`],[0.4,`rgba(${c0.r},${c0.g},${c0.b},${a*0.7})`],[1,`rgba(${c2.r},${c2.g},${c2.b},0)`]]);c.fillStyle=g;circ(c,p.x,p.y,p.size*1.5+0.1);}
+      else{c.fillStyle=`rgba(${c1.r},${c1.g},${c1.b},${a*0.5})`;circ(c,p.x,p.y,p.size*0.5+0.1);}
+      drawTex(c,p.x,p.y,p.size,a,p.rot);
+    }
+  },
+  // ── DIVINE RAYS ──────────────────────────────────────────────────,
+
+  // ── Rayos Divinos — orbe superior + rayos en abanico + destellos + polvo flotante
+  
+  /* ✨ RAYOS DIVINOS
+   Orbe superior + rayos en abanico hacia abajo (trail 16 pts).
+   Destellos estrellados (4/6 puntas) + polvo flotante. */
+  divineRays:{
+    rayTime:0,
+    init(p){
+      const type=Math.random()<0.55?'ray':Math.random()<0.6?'sparkle':'dust';
+      p.type=type;
+      if(type==='ray'){
+        // rayo que baja desde el origen central en arco
+        const ang=(Math.random()-.5)*Math.PI*0.7; // abanico de 126°
+        const spd=(1.2+Math.random()*2)*params.speed*0.5;
+        p.x=CX+(Math.random()-.5)*params.size*0.5;
+        p.y=20+Math.random()*30;
+        p.vx=Math.sin(ang)*spd;
+        p.vy=Math.cos(ang)*spd; // hacia abajo
+        p.life=1;
+        p.decay=0.006+Math.random()*0.006;
+        p.width=params.size*(0.04+Math.random()*0.08); // ancho del rayo
+        p.len=params.size*(2+Math.random()*3);         // largo inicial
+        p.trail=[];
+        p.rot=Math.atan2(p.vx,p.vy);
+        p.alpha=0.4+Math.random()*0.5;
+      } else if(type==='sparkle'){
+        // destello estrellado disperso
+        const ang=Math.random()*Math.PI*2;
+        const dist=params.size*(0.5+Math.random()*4)*Math.max(0.3,params.spread+0.3);
+        p.x=CX+Math.cos(ang)*dist;
+        p.y=CY*0.3+Math.random()*H*0.7;
+        p.vx=(Math.random()-.5)*0.3*params.speed;
+        p.vy=(Math.random()*0.4-0.1)*params.speed;
+        p.life=1;
+        p.decay=0.012+Math.random()*0.015;
+        p.size=params.size*(0.08+Math.random()*0.25);
+        p.pulse=Math.random()*Math.PI*2;
+        p.pulseSpeed=0.1+Math.random()*0.15;
+        p.rot=Math.random()*Math.PI;
+        p.arms=Math.random()<0.5?4:6; // estrella de 4 o 6 puntas
+      } else {
+        // polvo dorado flotando
+        const ang=Math.random()*Math.PI*2;
+        const dist=params.size*(0.3+Math.random()*3)*Math.max(0.3,params.spread+0.3);
+        p.x=CX+Math.cos(ang)*dist;
+        p.y=20+Math.random()*H*0.85;
+        p.vx=(Math.random()-.5)*0.4*params.speed;
+        p.vy=-(0.1+Math.random()*0.3)*params.speed;
+        p.life=1;
+        p.decay=0.005+Math.random()*0.007;
+        p.size=params.size*(0.04+Math.random()*0.1);
+        p.wobble=Math.random()*Math.PI*2;
+        p.wobbleSpeed=0.03+Math.random()*0.04;
+        p.rot=0;
+      }
+    },
+    update(p){
+      if(p.type==='ray'){
+        p.trail.push({x:p.x,y:p.y});
+        if(p.trail.length>16)p.trail.shift();
+        p.x+=p.vx; p.y+=p.vy;
+        p.vx*=0.99; p.vy*=1.002; // acelera levemente hacia abajo
+        p.life-=p.decay;
+        if(p.y>H+20||p.x<-20||p.x>W+20)p.life=0;
+      } else if(p.type==='sparkle'){
+        p.pulse+=p.pulseSpeed;
+        p.x+=p.vx; p.y+=p.vy;
+        p.life-=p.decay;
+      } else {
+        p.wobble+=p.wobbleSpeed;
+        p.x+=p.vx+Math.sin(p.wobble)*0.3;
+        p.y+=p.vy;
+        p.life-=p.decay;
+        if(p.y<-10)p.life=0;
+      }
+    },
+    drawSource(c){
+      // orbe central en la parte superior
+      this.rayTime+=0.03;
+      const pulse=0.85+Math.sin(this.rayTime)*0.15;
+      const c0=hexToRgb(dc('dr0','#ffffcc'));
+      const c1=hexToRgb(dc('dr1','#ffcc44'));
+      // halo exterior difuso grande
+      const g1=rgrad(c,CX,30,0,params.size*5*pulse*Math.max(0.5,params.spread+0.5),[
+        [0,`rgba(${c1.r},${c1.g},${c1.b},${pulse*0.35})`],
+        [0.4,`rgba(${c1.r},${c1.g},${c1.b},${pulse*0.15})`],
+        [1,'rgba(0,0,0,0)']
+      ]);
+      c.fillStyle=g1; circ(c,CX,30,params.size*5*pulse*Math.max(0.5,params.spread+0.5));
+      // orbe central brillante
+      const g2=rgrad(c,CX,25,0,params.size*1.8*pulse,[
+        [0,`rgba(255,255,255,${pulse*0.95})`],
+        [0.3,`rgba(${c0.r},${c0.g},${c0.b},${pulse*0.8})`],
+        [0.7,`rgba(${c1.r},${c1.g},${c1.b},${pulse*0.4})`],
+        [1,'rgba(0,0,0,0)']
+      ]);
+      c.fillStyle=g2; circ(c,CX,25,params.size*1.8*pulse);
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('dr0','#ffffcc'));
+      const c1=hexToRgb(dc('dr1','#ffcc44'));
+      const c2=hexToRgb(dc('dr2','#ff9900'));
+
+      if(p.type==='ray'){
+        // rayo como serie de segmentos degradados
+        if(p.trail.length<2)return;
+        for(let i=0;i<p.trail.length-1;i++){
+          const t=i/p.trail.length; // 0=más viejo (más lejos), 1=más nuevo
+          const tInv=1-t;
+          const a=tInv*p.life*p.alpha*0.7;
+          const w=p.width*(tInv*0.6+0.1);
+          // glow exterior
+          c.strokeStyle=`rgba(${c2.r},${c2.g},${c2.b},${a*0.35})`;
+          c.lineWidth=w*4; c.lineCap='round';
+          c.beginPath();
+          c.moveTo(p.trail[i].x,p.trail[i].y);
+          c.lineTo(p.trail[i+1].x,p.trail[i+1].y);
+          c.stroke();
+          // núcleo brillante
+          c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${a*0.9})`;
+          c.lineWidth=w*0.8;
+          c.beginPath();
+          c.moveTo(p.trail[i].x,p.trail[i].y);
+          c.lineTo(p.trail[i+1].x,p.trail[i+1].y);
+          c.stroke();
+        }
+        drawTex(c,p.x,p.y,p.width*3,p.life*0.5,p.rot);
+
+      } else if(p.type==='sparkle'){
+        // estrella pulsante
+        const pulse=0.6+Math.sin(p.pulse)*0.4;
+        const a=p.life*pulse*0.9;
+        const s=p.size*pulse;
+        c.save(); c.translate(p.x,p.y); c.rotate(p.rot);
+        // glow
+        const g=rgrad(c,0,0,0,s*3,[[0,`rgba(${c0.r},${c0.g},${c0.b},${a*0.5})`],[1,'rgba(0,0,0,0)']]);
+        c.fillStyle=g; circ(c,0,0,s*3);
+        // rayitas de la estrella
+        c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${a})`;
+        c.lineWidth=s*0.35; c.lineCap='round';
+        for(let i=0;i<p.arms;i++){
+          const a2=i*Math.PI/p.arms*2;
+          const inner=s*0.2, outer=s*(1.8+Math.sin(p.pulse)*0.4);
+          c.beginPath();
+          c.moveTo(Math.cos(a2)*inner, Math.sin(a2)*inner);
+          c.lineTo(Math.cos(a2)*outer, Math.sin(a2)*outer);
+          c.stroke();
+        }
+        // centro sólido
+        c.fillStyle=`rgba(255,255,255,${a})`;
+        circ(c,0,0,s*0.4);
+        c.restore();
+        drawTex(c,p.x,p.y,s,a,p.rot);
+
+      } else {
+        // polvo dorado
+        const a=p.life*0.6;
+        const g=rgrad(c,p.x,p.y,0,p.size*2,[
+          [0,`rgba(${c1.r},${c1.g},${c1.b},${a})`],
+          [0.5,`rgba(${c2.r},${c2.g},${c2.b},${a*0.4})`],
+          [1,'rgba(0,0,0,0)']
+        ]);
+        c.fillStyle=g; circ(c,p.x,p.y,p.size*2);
+        drawTex(c,p.x,p.y,p.size,a,p.rot);
+      }
+    }
+  },
+
+
+  // ── PLASMA ARC (Video 1: rayos fractales ramificados) ───────────,
+
+  // ── Plasma Arc — arcos fractales por midpoint displacement recursivo (profundidad 4-5)
+  
+  /* ⚡ PLASMA ARC
+   Arcos fractales generados con midpoint displacement recursivo.
+   depth=4-5, jitter=len*0.35. Dos colores alternos + ramas secundarias. */
+  plasmaArc:{
+    arcs:[],arcTimer:0,
+    init(p){
+      // partículas de brillo que siguen el arco
+      p.x=CX+(Math.random()-.5)*W*0.6;
+      p.y=Math.random()*H;
+      p.vx=(Math.random()-.5)*0.3*params.speed;
+      p.vy=(Math.random()-.5)*0.3*params.speed;
+      p.life=1; p.decay=0.015+Math.random()*0.02;
+      p.size=params.size*(0.05+Math.random()*0.15);
+      p.hue=Math.random()<0.5?180:270; // cian o violeta
+      p.pulse=Math.random()*Math.PI*2;
+    },
+    update(p){
+      p.pulse+=0.08;
+      p.x+=p.vx; p.y+=p.vy;
+      p.life-=p.decay;
+      if(p.x<0||p.x>W||p.y<0||p.y>H)p.life=0;
+    },
+    // genera un arco plasma fractal recursivo
+    buildArc(x1,y1,x2,y2,depth,jitter){
+      if(depth===0)return[[x1,y1],[x2,y2]];
+      const mx=(x1+x2)/2+(Math.random()-.5)*jitter;
+      const my=(y1+y2)/2+(Math.random()-.5)*jitter;
+      return[...this.buildArc(x1,y1,mx,my,depth-1,jitter*0.6),
+             ...this.buildArc(mx,my,x2,y2,depth-1,jitter*0.6)];
+    },
+    drawArcs(c){
+      this.arcTimer++;
+      // generar nuevo arco cada N frames
+      const interval=Math.max(3,Math.floor(12/params.speed));
+      if(this.arcTimer%interval===0){
+        // arco aleatorio que cruza la pantalla
+        const ang=Math.random()*Math.PI*2;
+        const len=W*(0.3+Math.random()*0.5)*Math.max(0.5,params.spread+0.3);
+        const cx=CX+(Math.random()-.5)*W*0.4;
+        const cy=CY+(Math.random()-.5)*H*0.4;
+        const x1=cx+Math.cos(ang)*len/2, y1=cy+Math.sin(ang)*len/2;
+        const x2=cx-Math.cos(ang)*len/2, y2=cy-Math.sin(ang)*len/2;
+        const depth=4+Math.floor(Math.random()*2);
+        const jitter=len*0.35;
+        const pts=this.buildArc(x1,y1,x2,y2,depth,jitter);
+        const isCyan=Math.random()<0.5;
+        this.arcs.push({
+          pts, life:1,
+          decay:0.018+Math.random()*0.02,
+          color:isCyan?dc('pa0','#00ffee'):dc('pa1','#8800ff'),
+          glow:dc('pa2','#0044ff'),
+          width:params.size*0.08
+        });
+        // rama secundaria a veces
+        if(Math.random()<0.4){
+          const bi=Math.floor(pts.length*0.3+Math.random()*pts.length*0.4);
+          const bx=pts[bi][0], by=pts[bi][1];
+          const bang=ang+((Math.random()-.5)*Math.PI*0.7);
+          const blen=len*(0.2+Math.random()*0.35);
+          const bx2=bx+Math.cos(bang)*blen, by2=by+Math.sin(bang)*blen;
+          const bpts=this.buildArc(bx,by,bx2,by2,3,blen*0.35);
+          this.arcs.push({pts:bpts,life:1,decay:0.025+Math.random()*0.02,
+            color:isCyan?dc('pa1','#8800ff'):dc('pa0','#00ffee'),
+            glow:dc('pa2','#0044ff'),width:params.size*0.05});
+        }
+      }
+      this.arcs=this.arcs.filter(a=>a.life>0);
+      this.arcs.forEach(arc=>{
+        arc.life-=arc.decay;
+        const a=arc.life;
+        const rgb=hexToRgb(arc.color);
+        const gr=hexToRgb(arc.glow);
+        if(arc.pts.length<2)return;
+        // glow exterior grueso
+        c.save();
+        c.strokeStyle=`rgba(${gr.r},${gr.g},${gr.b},${a*0.25})`;
+        c.lineWidth=arc.width*8; c.lineCap='round'; c.lineJoin='round';
+        c.beginPath(); arc.pts.forEach(([x,y],i)=>i===0?c.moveTo(x,y):c.lineTo(x,y));
+        c.stroke();
+        // capa media coloreada
+        c.strokeStyle=`rgba(${rgb.r},${rgb.g},${rgb.b},${a*0.6})`;
+        c.lineWidth=arc.width*2.5;
+        c.beginPath(); arc.pts.forEach(([x,y],i)=>i===0?c.moveTo(x,y):c.lineTo(x,y));
+        c.stroke();
+        // núcleo blanco
+        c.strokeStyle=`rgba(255,255,255,${a*0.9})`;
+        c.lineWidth=arc.width*0.6;
+        c.beginPath(); arc.pts.forEach(([x,y],i)=>i===0?c.moveTo(x,y):c.lineTo(x,y));
+        c.stroke();
+        c.restore();
+      });
+    },
+    draw(p,c){
+      const a=p.life*(0.5+Math.sin(p.pulse)*0.3);
+      c.fillStyle=`hsla(${p.hue},100%,75%,${a*0.6})`;
+      circ(c,p.x,p.y,p.size*1.5);
+      drawTex(c,p.x,p.y,p.size,a,0);
+    }
+  },
+
+  // ── SUPERNOVA (Video 2: burst radial desde centro) ───────────────,
+
+  // ── Supernova — rayos elongados aceleran desde agujero negro + halo pulsante
+  
+  /* 🌟 SUPERNOVA
+   Rayos elongados (trail 20 pts) que aceleran hacia afuera (vx *= 1.008).
+   Agujero negro central con anillo brillante + halo pulsante. */
+  supernova:{
+    burstTimer:0, burstPhase:0,
+    init(p){
+      const ang=Math.random()*Math.PI*2;
+      const spd=(1+Math.random()*4)*params.speed*0.7;
+      p.x=CX; p.y=CY;
+      p.vx=Math.cos(ang)*spd; p.vy=Math.sin(ang)*spd;
+      p.life=1; p.decay=0.012+Math.random()*0.015;
+      p.size=params.size*(0.05+Math.random()*0.2);
+      p.trail=[];
+      p.ang=ang; p.speed=spd;
+      p.type=Math.random()<0.6?'ray':'spark';
+      p.width=params.size*(0.02+Math.random()*0.06);
+    },
+    update(p){
+      if(p.type==='ray'){
+        p.trail.push({x:p.x,y:p.y});
+        if(p.trail.length>20)p.trail.shift();
+      }
+      p.x+=p.vx; p.y+=p.vy;
+      p.vx*=1.008; p.vy*=1.008; // acelera hacia afuera
+      p.life-=p.decay;
+      if(p.x<-30||p.x>W+30||p.y<-30||p.y>H+30)p.life=0;
+    },
+    drawCenter(c){
+      this.burstPhase+=0.04*params.speed;
+      const pulse=0.7+Math.sin(this.burstPhase)*0.3;
+      const c0=hexToRgb(dc('sn0','#ffffff'));
+      const c1=hexToRgb(dc('sn1','#cc44ff'));
+      const c2=hexToRgb(dc('sn2','#440088'));
+      // agujero negro central
+      const rInner=params.size*0.4*Math.max(0.3,params.spread+0.3);
+      c.save();
+      c.fillStyle='#000'; circ(c,CX,CY,rInner*1.1);
+      // anillo brillante alrededor del agujero
+      c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${pulse*0.9})`;
+      c.lineWidth=params.size*0.15*pulse;
+      c.beginPath(); c.arc(CX,CY,rInner,0,Math.PI*2); c.stroke();
+      // halo exterior
+      const g=rgrad(c,CX,CY,rInner,params.size*6*Math.max(0.5,params.spread+0.5),[
+        [0,`rgba(${c1.r},${c1.g},${c1.b},${pulse*0.5})`],
+        [0.3,`rgba(${c1.r},${c1.g},${c1.b},${pulse*0.2})`],
+        [0.7,`rgba(${c2.r},${c2.g},${c2.b},${pulse*0.1})`],
+        [1,'rgba(0,0,0,0)']
+      ]);
+      c.fillStyle=g;
+      c.beginPath(); c.arc(CX,CY,params.size*6*Math.max(0.5,params.spread+0.5),0,Math.PI*2);
+      c.arc(CX,CY,rInner,0,Math.PI*2,true);
+      c.fill();
+      c.restore();
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('sn0','#ffffff'));
+      const c1=hexToRgb(dc('sn1','#cc44ff'));
+      const a=p.life*0.9;
+      if(p.type==='ray'&&p.trail.length>1){
+        // rayo elongado con glow
+        for(let i=0;i<p.trail.length-1;i++){
+          const t=i/p.trail.length;
+          const aa=a*t*0.8;
+          c.strokeStyle=`rgba(${c1.r},${c1.g},${c1.b},${aa*0.4})`;
+          c.lineWidth=p.width*3*(1-t+0.1);
+          c.lineCap='round';
+          c.beginPath();
+          c.moveTo(p.trail[i].x,p.trail[i].y);
+          c.lineTo(p.trail[i+1].x,p.trail[i+1].y);
+          c.stroke();
+          c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${aa*0.9})`;
+          c.lineWidth=p.width*0.6*(1-t+0.1);
+          c.beginPath();
+          c.moveTo(p.trail[i].x,p.trail[i].y);
+          c.lineTo(p.trail[i+1].x,p.trail[i+1].y);
+          c.stroke();
+        }
+      } else {
+        const g=rgrad(c,p.x,p.y,0,p.size*2,[
+          [0,`rgba(${c0.r},${c0.g},${c0.b},${a})`],
+          [1,`rgba(${c1.r},${c1.g},${c1.b},0)`]
+        ]);
+        c.fillStyle=g; circ(c,p.x,p.y,p.size*2);
+      }
+      drawTex(c,p.x,p.y,p.size,a,p.ang);
+    }
+  },
+
+  // ── FIBER OPTIC (Video 3: hilos que suben curvándose + bokeh) ────,
+
+  // ── Fibra Óptica — hilos curvos con trail 25 pts y punta luminosa + bokeh difuso
+  
+  /* 🌸 FIBRA ÓPTICA
+   Hilos que suben curvándose (vx += curve cada frame, vx *= 0.98).
+   Trail de 25 puntos, glow exterior + punta luminosa. Bokeh difuso. */
+  fiberOptic:{
+    init(p){
+      p.type=Math.random()<0.65?'fiber':'bokeh';
+      if(p.type==='fiber'){
+        // nace en la parte inferior, sube curvándose
+        const spread=Math.max(0.3,params.spread+0.3);
+        p.x=CX+(Math.random()-.5)*W*0.6*spread;
+        p.y=H+10;
+        const spd=(0.8+Math.random()*2)*params.speed*0.7;
+        p.vy=-(spd);
+        p.vx=(Math.random()-.5)*spd*0.3;
+        p.life=1; p.decay=0.004+Math.random()*0.005;
+        p.size=params.size*(0.03+Math.random()*0.08);
+        p.trail=[];
+        p.curve=( Math.random()-.5)*0.04*params.speed; // curvatura lateral
+        p.brightness=0.5+Math.random()*0.5;
+        p.hue=270+Math.random()*60; // violeta-rosa
+      } else {
+        // bokeh: círculo borroso flotando
+        const spread=Math.max(0.3,params.spread+0.3);
+        p.x=CX+(Math.random()-.5)*W*0.7*spread;
+        p.y=Math.random()*H;
+        p.vx=(Math.random()-.5)*0.4*params.speed;
+        p.vy=-(0.1+Math.random()*0.4)*params.speed;
+        p.life=1; p.decay=0.005+Math.random()*0.007;
+        p.size=params.size*(0.4+Math.random()*1.2);
+        p.pulse=Math.random()*Math.PI*2;
+        p.pulseSpeed=0.04+Math.random()*0.04;
+        p.brightness=0.2+Math.random()*0.4;
+      }
+    },
+    update(p){
+      if(p.type==='fiber'){
+        p.trail.push({x:p.x,y:p.y});
+        if(p.trail.length>25)p.trail.shift();
+        p.vx+=p.curve+(Math.random()-.5)*0.02;
+        p.vx*=0.98; // amortiguación
+        p.x+=p.vx; p.y+=p.vy;
+        p.life-=p.decay;
+        if(p.y<-20)p.life=0;
+      } else {
+        p.pulse+=p.pulseSpeed;
+        p.x+=p.vx; p.y+=p.vy;
+        p.life-=p.decay;
+        if(p.y<-p.size*3)p.life=0;
+      }
+    },
+    draw(p,c){
+      const c0=hexToRgb(dc('fo0','#cc88ff'));
+      const c1=hexToRgb(dc('fo1','#ffffff'));
+      const c2=hexToRgb(dc('fo2','#8844cc'));
+
+      if(p.type==='fiber'){
+        if(p.trail.length<3)return;
+        const a=p.life*p.brightness*0.9;
+        // glow suave exterior
+        c.save();
+        c.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${a*0.3})`;
+        c.lineWidth=p.size*6; c.lineCap='round'; c.lineJoin='round';
+        c.beginPath();
+        p.trail.forEach((pt,i)=>i===0?c.moveTo(pt.x,pt.y):c.lineTo(pt.x,pt.y));
+        c.stroke();
+        // hilo fino blanco
+        c.strokeStyle=`rgba(${c1.r},${c1.g},${c1.b},${a*0.85})`;
+        c.lineWidth=p.size*0.8;
+        c.beginPath();
+        p.trail.forEach((pt,i)=>i===0?c.moveTo(pt.x,pt.y):c.lineTo(pt.x,pt.y));
+        c.stroke();
+        c.restore();
+        // destello en la punta
+        const g=rgrad(c,p.x,p.y,0,p.size*4,[
+          [0,`rgba(${c1.r},${c1.g},${c1.b},${a})`],
+          [0.3,`rgba(${c0.r},${c0.g},${c0.b},${a*0.5})`],
+          [1,'rgba(0,0,0,0)']
+        ]);
+        c.fillStyle=g; circ(c,p.x,p.y,p.size*4);
+      } else {
+        // bokeh suave
+        const pulse=0.7+Math.sin(p.pulse)*0.3;
+        const a=p.life*p.brightness*pulse;
+        const g=rgrad(c,p.x,p.y,0,p.size*1.5,[
+          [0,`rgba(${c0.r},${c0.g},${c0.b},${a*0.5})`],
+          [0.5,`rgba(${c2.r},${c2.g},${c2.b},${a*0.2})`],
+          [1,'rgba(0,0,0,0)']
+        ]);
+        c.fillStyle=g; circ(c,p.x,p.y,p.size*1.5);
+      }
+      drawTex(c,p.x,p.y,p.size,p.life*0.5,0);
+    }
+  },
+};
+
+// ── Meteor direction dial ────────────────────────────────────────
+function setMeteorAngle(deg){
+  meteorAngle=((deg%360)+360)%360;
+  document.getElementById('meteorAngleSlider').value=meteorAngle;
+  document.getElementById('meteorAngleVal').textContent=meteorAngle;
+  // needle: 0°=arriba en el dial → rotate(0deg), 90°=der → rotate(90deg)
+  // nuestro ángulo: 0=arriba(↑), 90=der(→), 180=abajo(↓), 270=izq(←)
+  // dial needle apunta hacia donde van los meteoros
+  document.getElementById('meteorNeedle').style.transform='translateX(-50%) rotate('+(meteorAngle-180)+'deg)';
+  // label
+  const dirs={0:'↑ Arriba',45:'↗ Diagonal',90:'→ Derecha',135:'↘ Diagonal',180:'↓ Abajo',225:'↙ Diagonal',270:'← Izquierda',315:'↖ Diagonal'};
+  const nearest=Object.keys(dirs).reduce((a,b)=>{const da=Math.abs(meteorAngle-a),db=Math.abs(meteorAngle-b);return da<db?a:b;});
+  document.getElementById('meteorAngleLabel').textContent=dirs[nearest]+' '+meteorAngle+'°';
+}
+// Dial interactivo para meteoros
+(function(){
+  let dragging=false;
+  function angleFromDial(e){
+    const d=document.getElementById('meteorDial');
+    const r=d.getBoundingClientRect();
+    const cx=r.left+r.width/2,cy=r.top+r.height/2;
+    const ex=e.touches?e.touches[0].clientX:e.clientX;
+    const ey=e.touches?e.touches[0].clientY:e.clientY;
+    // atan2(x,y) da ángulo desde arriba en sentido horario
+    let a=Math.atan2(ex-cx,ey-cy)*180/Math.PI;
+    // queremos: 0=arriba → 180 (meteoros caen hacia abajo)
+    a=((a+180)+360)%360; // offset +180 porque needle apunta hacia donde VAN
+    setMeteorAngle(Math.round(a));
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    const d=document.getElementById('meteorDial');
+    d.addEventListener('mousedown',e=>{dragging=true;angleFromDial(e);e.preventDefault();});
+    d.addEventListener('touchstart',e=>{dragging=true;angleFromDial(e);e.preventDefault();},{passive:false});
+    window.addEventListener('mousemove',e=>{if(dragging)angleFromDial(e);});
+    window.addEventListener('touchmove',e=>{if(dragging)angleFromDial(e);},{passive:false});
+    window.addEventListener('mouseup',()=>dragging=false);
+    window.addEventListener('touchend',()=>dragging=false);
+  });
+})();
+
+// ── Rain direction ───────────────────────────────────────────────
+function setRainAngle(deg){
+  rainAngle=((deg%360)+360)%360;
+  document.getElementById('rainAngleSlider').value=rainAngle;
+  document.getElementById('rainAngleVal').textContent=rainAngle;
+  document.getElementById('rainNeedle').style.transform='translateX(-50%) rotate('+(rainAngle-180+180)+'deg)';
+  const dirs={0:'↑',45:'↗',90:'→',135:'↘',180:'↓',225:'↙',270:'↓',315:'↘'};
+  // simple label
+  const labels={270:'↓ Vertical',225:'↙ Diagonal',315:'↘ Diagonal',90:'↑ Arriba',180:'↓ Abajo',0:'↑ Arriba'};
+  const nearest=Object.keys(labels).reduce((a,b)=>{
+    const da=Math.min(Math.abs(rainAngle-a),360-Math.abs(rainAngle-a));
+    const db=Math.min(Math.abs(rainAngle-b),360-Math.abs(rainAngle-b));
+    return da<db?a:b;
+  });
+  document.getElementById('rainAngleLabel').textContent=labels[nearest]+' '+rainAngle+'°';
+}
+(function(){
+  let dragging=false;
+  function angleFromDial(e,dialId){
+    const d=document.getElementById(dialId);
+    const r=d.getBoundingClientRect();
+    const cx=r.left+r.width/2,cy=r.top+r.height/2;
+    const ex=e.touches?e.touches[0].clientX:e.clientX;
+    const ey=e.touches?e.touches[0].clientY:e.clientY;
+    let a=Math.atan2(ex-cx,ey-cy)*180/Math.PI;
+    return((a+180+360)%360);
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    const d=document.getElementById('rainDial');
+    let rdrag=false;
+    d.addEventListener('mousedown',e=>{rdrag=true;setRainAngle(Math.round(angleFromDial(e,'rainDial')));e.preventDefault();});
+    d.addEventListener('touchstart',e=>{rdrag=true;setRainAngle(Math.round(angleFromDial(e,'rainDial')));e.preventDefault();},{passive:false});
+    window.addEventListener('mousemove',e=>{if(rdrag)setRainAngle(Math.round(angleFromDial(e,'rainDial')));});
+    window.addEventListener('touchmove',e=>{if(rdrag)setRainAngle(Math.round(angleFromDial(e,'rainDial')));},{passive:false});
+    window.addEventListener('mouseup',()=>rdrag=false);
+    window.addEventListener('touchend',()=>rdrag=false);
+  });
+})();
+
+  // ── Loop ────────────────────────────────────────────────────────
+function updateWind(){if(Math.random()<.015)windTarget=(Math.random()-.5)*14*params.spread;windTarget*=.97;windX+=(windTarget-windX)*.05;}
+
+function updateColorUI(){
+  const isFlame=currentEffect==='fire'||currentEffect==='candle';
+  const isSky=currentEffect.startsWith('sky');
+  const isDyn=!!dynColorDefs[currentEffect];
+  document.getElementById('colorSimple').style.display=(isFlame||isSky||isDyn)?'none':'flex';
+  document.getElementById('colorFlame').classList.toggle('visible',isFlame);
+  if(isDyn)showDynColors(currentEffect);else document.getElementById('dynColors').classList.remove('visible');
+  // paneles de dirección
+  document.getElementById('meteorDirPanel').style.display=currentEffect==='meteors'?'flex':'none';
+  document.getElementById('rainDirPanel').style.display=currentEffect==='rain'?'flex':'none';
+}
+
+function setEffect(name,btn){
+  currentEffect=name;particles=[];simTime=0;windX=0;windTarget=0;
+  if(effects.skyLightning&&effects.skyLightning.bolts)effects.skyLightning.bolts=[];
+  if(effects.aura)effects.aura.rings=[];
+  if(effects.ringburst)effects.ringburst.rings=[];
+  if(effects.d2FrozenOrb){effects.d2FrozenOrb.bolts=[];effects.d2FrozenOrb.orbAngle=0;}
+  if(effects.d2Nova)effects.d2Nova.novaTimer=0;
+  if(effects.d2FrostNova)effects.d2FrostNova.rings=[];
+  if(effects.d2Hydra){effects.d2Hydra.heads=[];effects.d2Hydra.fireballs=[];effects.d2Hydra.initialized=false;}
+  if(effects.d2Meteor){effects.d2Meteor.impactTime=0;}
+  if(effects.divineRays)effects.divineRays.rayTime=0;
+  if(effects.plasmaArc){effects.plasmaArc.arcs=[];effects.plasmaArc.arcTimer=0;}
+  if(effects.supernova){effects.supernova.burstTimer=0;effects.supernova.burstPhase=0;}
+  document.querySelectorAll('.eb').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');updateColorUI();
+}
+
+function spawnParticle(){const p={};effects[currentEffect].init(p);particles.push(p);}
+
+function animate(){
+  requestAnimationFrame(animate);simTime++;
+  if(currentEffect==='candle')updateWind();
+  const rate=Math.ceil(params.count/40);
+  for(let i=0;i<rate;i++)spawnParticle();
+  // efectos que necesitan más partículas simultáneas (cruzan toda la pantalla)
+  const poolMult=['snow','rain','meteors','d2Blizzard','d2ChargedBolt','d2Nova','divineRays','plasmaArc','supernova','fiberOptic'].includes(currentEffect)?10:4;
+  while(particles.length>params.count*poolMult)particles.shift();
+  particles=particles.filter(p=>p.life>0);
+  particles.forEach(p=>effects[currentEffect].update(p));
+  ctx.fillStyle='rgba(10,10,15,.28)';ctx.fillRect(0,0,W,H);
+  if(currentEffect==='skyLightning')effects.skyLightning.drawBolts(ctx);
+  if(currentEffect==='aura')effects.aura.drawRings(ctx);
+  if(currentEffect==='ringburst')effects.ringburst.drawRings(ctx);
+  if(currentEffect==='magma')effects.magma.drawBase(ctx);
+  if(currentEffect==='divineRays')effects.divineRays.drawSource(ctx);
+  if(currentEffect==='plasmaArc')effects.plasmaArc.drawArcs(ctx);
+  if(currentEffect==='supernova')effects.supernova.drawCenter(ctx);
+  // D2 extras
+  if(currentEffect==='d2FrozenOrb')effects.d2FrozenOrb.drawOrb(ctx);
+  if(currentEffect==='d2Nova')effects.d2Nova.drawCenter(ctx);
+  if(currentEffect==='d2FrostNova')effects.d2FrostNova.drawRings(ctx);
+  if(currentEffect==='d2Hydra')effects.d2Hydra.drawHeads(ctx);
+  if(currentEffect==='d2Meteor')effects.d2Meteor.drawGround(ctx);
+  particles.forEach(p=>effects[currentEffect].draw(p,ctx));
+}
+animate();
+updateCanvasBg();
+updateColorUI();
+
+// ── Exportador ────────────────────────────────────────────────────
+function grabFrame(size){
+  const off=document.createElement('canvas');off.width=size;off.height=size;
+  const oc=off.getContext('2d');const bg=getBg();
+  if(bg){oc.fillStyle=bg;oc.fillRect(0,0,size,size);}else oc.clearRect(0,0,size,size);
+  const sq=Math.min(W,H),sx=(W-sq)/2,sy=(H-sq)/2,sc=size/sq;
+  oc.save();oc.scale(sc,sc);oc.translate(-sx,-sy);
+  if(currentEffect==='skyLightning')effects.skyLightning.bolts.forEach(b=>{const a=b.life;oc.save();oc.strokeStyle=`rgba(100,150,255,${a*0.3})`;oc.lineWidth=4;oc.lineCap='round';oc.lineJoin='round';oc.beginPath();b.pts.forEach((p,i)=>i===0?oc.moveTo(p.x,p.y):oc.lineTo(p.x,p.y));oc.stroke();oc.strokeStyle=`rgba(220,235,255,${a*0.9})`;oc.lineWidth=1.5;oc.beginPath();b.pts.forEach((p,i)=>i===0?oc.moveTo(p.x,p.y):oc.lineTo(p.x,p.y));oc.stroke();oc.restore();});
+  if(currentEffect==='d2FrozenOrb'){effects.d2FrozenOrb.drawOrb(oc);}
+  if(currentEffect==='d2Nova'){effects.d2Nova.drawCenter(oc);}
+  if(currentEffect==='d2FrostNova'){effects.d2FrostNova.drawRings(oc);}
+  if(currentEffect==='d2Hydra'){effects.d2Hydra.drawHeads(oc);}
+  if(currentEffect==='d2Meteor'){effects.d2Meteor.drawGround(oc);}
+  if(currentEffect==='divineRays'){effects.divineRays.drawSource(oc);}
+  if(currentEffect==='plasmaArc'){effects.plasmaArc.drawArcs(oc);}
+  if(currentEffect==='supernova'){effects.supernova.drawCenter(oc);}
+  if(currentEffect==='aura'){effects.aura.rings.forEach(ring=>{const a=ring.life,c1=hexToRgb(dc('ac1','#00ddff'));oc.save();oc.translate(CX,CY);oc.scale(1,0.5);oc.strokeStyle=`rgba(${c1.r},${c1.g},${c1.b},${a*0.7})`;oc.lineWidth=2.5;oc.beginPath();oc.arc(0,0,ring.r,0,Math.PI*2);oc.stroke();oc.restore();});}
+  if(currentEffect==='ringburst'){effects.ringburst.rings.forEach(ring=>{const a=ring.life,c0=hexToRgb(dc('rc0','#00ffcc'));oc.save();oc.translate(CX,CY);oc.strokeStyle=`rgba(${c0.r},${c0.g},${c0.b},${a*0.9})`;oc.lineWidth=1.8;oc.beginPath();oc.arc(0,0,ring.r,0,Math.PI*2);oc.stroke();oc.restore();});}
+  if(currentEffect==='magma')effects.magma.drawBase(oc);
+  particles.forEach(p=>effects[currentEffect].draw(p,oc));
+  oc.restore();return off;
+}
+function addThumb(c,idx){const row=document.getElementById('framesRow');if(idx===0)row.innerHTML='';const wrap=document.createElement('div');wrap.className='ft';const tc=document.createElement('canvas');tc.width=52;tc.height=52;const tcx=tc.getContext('2d');const bg=getBg();if(bg){tcx.fillStyle=bg;tcx.fillRect(0,0,52,52);}tcx.drawImage(c,0,0,52,52);const num=document.createElement('div');num.className='fn';num.textContent=idx+1;wrap.appendChild(tc);wrap.appendChild(num);row.appendChild(wrap);}
+function updateStatus(){const n=capturedFrames.length;document.getElementById('statusText').textContent=n===0?'0 fotogramas':`${n} fotograma${n!==1?'s':''}`;const btn=document.getElementById('exportBtn');btn.disabled=n===0;btn.style.opacity=n===0?'.4':'1';}
+function startCapture(){
+  if(capturing)return;capturing=true;capturedFrames=[];
+  document.getElementById('framesRow').innerHTML='';document.getElementById('previewWrap').style.display='none';
+  document.getElementById('pbarWrap').style.display='flex';document.getElementById('exportBtn').disabled=true;document.getElementById('exportBtn').style.opacity='.4';document.getElementById('captureBtn').disabled=true;
+  const total=exportFrames,size=exportSize,skip=5;let captured=0,skipped=0;
+  function next(){
+    if(captured>=total){capturing=false;document.getElementById('captureBtn').disabled=false;document.getElementById('pbarLabel').textContent='Listo ✓';document.getElementById('pbarFill').style.width='100%';renderPreview();updateStatus();return;}
+    if(skipped<skip){skipped++;requestAnimationFrame(next);return;}
+    skipped=0;const f=grabFrame(size);capturedFrames.push(f);addThumb(f,captured);captured++;
+    const pct=Math.round(captured/total*100);document.getElementById('pbarFill').style.width=pct+'%';document.getElementById('pbarCount').textContent=captured+'/'+total;document.getElementById('pbarLabel').textContent='Capturando '+captured+'…';requestAnimationFrame(next);
+  }requestAnimationFrame(next);
+}
+function renderPreview(){const n=capturedFrames.length,cols=exportCols,rows=Math.ceil(n/cols),size=exportSize;const prev=document.getElementById('previewCanvas');prev.width=cols*size;prev.height=rows*size;const pc=prev.getContext('2d');pc.clearRect(0,0,prev.width,prev.height);capturedFrames.forEach((f,i)=>pc.drawImage(f,(i%cols)*size,Math.floor(i/cols)*size));document.getElementById('previewWrap').style.display='flex';document.getElementById('sheetInfo').textContent=`${cols*size}×${rows*size}px · ${n} frames · ${cols}col×${rows}fil`;}
+function clearFrames(){capturedFrames=[];document.getElementById('framesRow').innerHTML='<span style="font-size:11px;color:rgba(255,255,255,.2);padding:0 6px;">Capturá frames con el botón de abajo</span>';document.getElementById('pbarWrap').style.display='none';document.getElementById('previewWrap').style.display='none';document.getElementById('pbarFill').style.width='0%';updateStatus();}
+function exportSheet(){if(!capturedFrames.length)return;const n=capturedFrames.length,cols=exportCols,rows=Math.ceil(n/cols),size=exportSize;const ex=document.createElement('canvas');ex.width=cols*size;ex.height=rows*size;const ec=ex.getContext('2d');ec.clearRect(0,0,ex.width,ex.height);capturedFrames.forEach((f,i)=>ec.drawImage(f,(i%cols)*size,Math.floor(i/cols)*size));const a=document.createElement('a');a.download=`spritesheet_${currentEffect}_${n}f_${size}px.png`;a.href=ex.toDataURL('image/png');a.click();}
+
+// ════════════════════════════════════════════════════════════════
+// SISTEMA DE IDIOMAS
+// ════════════════════════════════════════════════════════════════
+const i18n={
+  es:{
+    fx_d2:'⚔️ Diablo II',
+    language:'Idioma',fx_base:'Efectos base',fx_skyrim:'⚔️ Skyrim',fx_new:'🌟 Nuevos',
+    texture:'Textura partícula',params:'Parámetros',bg_export:'Fondo exportación',sprite_sheet:'Sprite sheet',
+    intensity:'Intensidad',speed:'Velocidad',size:'Tamaño',spread:'Dispersión',
+    bg_none:'Sin fondo',bg_black:'Negro',bg_white:'Blanco',bg_custom:'Custom',
+    frames:'Fotogramas',columns:'Columnas',frame_size:'Tamaño frame',
+    tex_drop:'🖼 Arrastrá o clic',tex_rotate:'Rotar con partícula',
+    blend_normal:'Normal',blend_add:'Add',blend_screen:'Screen',blend_multiply:'Multiply',
+    capture:'📷 Capturar',clear:'🗑 Limpiar',export_png:'⬇ Exportar PNG',
+    frames_empty:'Capturá frames con el botón de abajo',
+    meteor_dir:'Dirección meteoros',rain_dir:'Dirección lluvia',angle:'Ángulo',
+    color_base:'Color base',flame_colors:'Colores llama',
+    core:'Núcleo',mid:'Medio',outer:'Exterior',tip:'Punta',
+    preview:'Vista previa',ready:'Listo ✓',capturing:'Capturando',
+    frames_count:'fotogramas',
+    // efectos
+    smoke:'💨 Humo',fire:'🔥 Fuego',sparks:'✨ Chispas',explosion:'💥 Explosión',
+    rain:'🌧 Lluvia',magic:'🔮 Magia',candle:'🕯 Vela',
+    meteors:'☄️ Meteoros',snow:'❄️ Nieve',ocean:'🌊 Mar',blood:'🩸 Sangre',
+    aura:'🔵 Aura',waterjet:'💧 Chorro',ringburst:'⭕ Ring Burst',magma:'🌋 Magma',waterfall:'🏔 Cascada',
+    // dir presets
+    dir_diag:'↙ Diag',dir_left:'← Izq',dir_down:'↓ Abajo',dir_right:'↘ Der',
+    dir_vertical:'↓ Vertical',dir_up:'↑ Arriba',
+  },
+  en:{
+    fx_d2:'⚔️ Diablo II',
+    language:'Language',fx_base:'Base Effects',fx_skyrim:'⚔️ Skyrim',fx_new:'🌟 New',
+    texture:'Particle Texture',params:'Parameters',bg_export:'Export Background',sprite_sheet:'Sprite Sheet',
+    intensity:'Intensity',speed:'Speed',size:'Size',spread:'Spread',
+    bg_none:'No BG',bg_black:'Black',bg_white:'White',bg_custom:'Custom',
+    frames:'Frames',columns:'Columns',frame_size:'Frame Size',
+    tex_drop:'🖼 Drag or click',tex_rotate:'Rotate with particle',
+    blend_normal:'Normal',blend_add:'Add',blend_screen:'Screen',blend_multiply:'Multiply',
+    capture:'📷 Capture',clear:'🗑 Clear',export_png:'⬇ Export PNG',
+    frames_empty:'Capture frames using the button below',
+    meteor_dir:'Meteor Direction',rain_dir:'Rain Direction',angle:'Angle',
+    color_base:'Base Color',flame_colors:'Flame Colors',
+    core:'Core',mid:'Mid',outer:'Outer',tip:'Tip',
+    preview:'Preview',ready:'Done ✓',capturing:'Capturing',
+    frames_count:'frames',
+    smoke:'💨 Smoke',fire:'🔥 Fire',sparks:'✨ Sparks',explosion:'💥 Explosion',
+    rain:'🌧 Rain',magic:'🔮 Magic',candle:'🕯 Candle',
+    meteors:'☄️ Meteors',snow:'❄️ Snow',ocean:'🌊 Ocean',blood:'🩸 Blood',
+    aura:'🔵 Aura',waterjet:'💧 Waterjet',ringburst:'⭕ Ring Burst',magma:'🌋 Magma',waterfall:'🏔 Waterfall',
+    dir_diag:'↙ Diag',dir_left:'← Left',dir_down:'↓ Down',dir_right:'↘ Right',
+    dir_vertical:'↓ Vertical',dir_up:'↑ Up',
+  },
+  pt:{
+    fx_d2:'⚔️ Diablo II',
+    language:'Idioma',fx_base:'Efeitos base',fx_skyrim:'⚔️ Skyrim',fx_new:'🌟 Novos',
+    texture:'Textura partícula',params:'Parâmetros',bg_export:'Fundo exportação',sprite_sheet:'Sprite Sheet',
+    intensity:'Intensidade',speed:'Velocidade',size:'Tamanho',spread:'Dispersão',
+    bg_none:'Sem fundo',bg_black:'Preto',bg_white:'Branco',bg_custom:'Custom',
+    frames:'Quadros',columns:'Colunas',frame_size:'Tamanho quadro',
+    tex_drop:'🖼 Arraste ou clique',tex_rotate:'Girar com partícula',
+    blend_normal:'Normal',blend_add:'Add',blend_screen:'Screen',blend_multiply:'Multiply',
+    capture:'📷 Capturar',clear:'🗑 Limpar',export_png:'⬇ Exportar PNG',
+    frames_empty:'Capture quadros com o botão abaixo',
+    meteor_dir:'Direção meteoros',rain_dir:'Direção chuva',angle:'Ângulo',
+    color_base:'Cor base',flame_colors:'Cores chama',
+    core:'Núcleo',mid:'Médio',outer:'Exterior',tip:'Ponta',
+    preview:'Pré-visualização',ready:'Pronto ✓',capturing:'Capturando',
+    frames_count:'quadros',
+    smoke:'💨 Fumaça',fire:'🔥 Fogo',sparks:'✨ Faíscas',explosion:'💥 Explosão',
+    rain:'🌧 Chuva',magic:'🔮 Magia',candle:'🕯 Vela',
+    meteors:'☄️ Meteoros',snow:'❄️ Neve',ocean:'🌊 Mar',blood:'🩸 Sangue',
+    aura:'🔵 Aura',waterjet:'💧 Jato',ringburst:'⭕ Ring Burst',magma:'🌋 Magma',waterfall:'🏔 Cachoeira',
+    dir_diag:'↙ Diag',dir_left:'← Esq',dir_down:'↓ Baixo',dir_right:'↘ Dir',
+    dir_vertical:'↓ Vertical',dir_up:'↑ Cima',
+  },
+  zh:{
+    fx_d2:'⚔️ 暗黑破坏神II',
+    language:'语言',fx_base:'基础效果',fx_skyrim:'⚔️ 上古卷轴',fx_new:'🌟 新效果',
+    texture:'粒子贴图',params:'参数',bg_export:'导出背景',sprite_sheet:'精灵表',
+    intensity:'强度',speed:'速度',size:'大小',spread:'扩散',
+    bg_none:'透明',bg_black:'黑色',bg_white:'白色',bg_custom:'自定义',
+    frames:'帧数',columns:'列数',frame_size:'帧大小',
+    tex_drop:'🖼 拖拽或点击',tex_rotate:'随粒子旋转',
+    blend_normal:'正常',blend_add:'叠加',blend_screen:'滤色',blend_multiply:'正片叠底',
+    capture:'📷 捕获',clear:'🗑 清除',export_png:'⬇ 导出PNG',
+    frames_empty:'点击下方按钮捕获帧',
+    meteor_dir:'流星方向',rain_dir:'雨水方向',angle:'角度',
+    color_base:'基础颜色',flame_colors:'火焰颜色',
+    core:'核心',mid:'中间',outer:'外部',tip:'末端',
+    preview:'预览',ready:'完成 ✓',capturing:'捕获中',
+    frames_count:'帧',
+    smoke:'💨 烟雾',fire:'🔥 火焰',sparks:'✨ 火花',explosion:'💥 爆炸',
+    rain:'🌧 雨',magic:'🔮 魔法',candle:'🕯 蜡烛',
+    meteors:'☄️ 流星',snow:'❄️ 雪',ocean:'🌊 海浪',blood:'🩸 血液',
+    aura:'🔵 光环',waterjet:'💧 水柱',ringburst:'⭕ 环形爆发',magma:'🌋 熔岩',waterfall:'🏔 瀑布',
+    dir_diag:'↙ 斜角',dir_left:'← 左',dir_down:'↓ 下',dir_right:'↘ 右',
+    dir_vertical:'↓ 垂直',dir_up:'↑ 上',
+  },
+  ja:{
+    fx_d2:'⚔️ ディアブロII',
+    language:'言語',fx_base:'基本エフェクト',fx_skyrim:'⚔️ スカイリム',fx_new:'🌟 新エフェクト',
+    texture:'パーティクルテクスチャ',params:'パラメーター',bg_export:'背景(書き出し)',sprite_sheet:'スプライトシート',
+    intensity:'密度',speed:'速度',size:'サイズ',spread:'広がり',
+    bg_none:'背景なし',bg_black:'黒',bg_white:'白',bg_custom:'カスタム',
+    frames:'フレーム数',columns:'列数',frame_size:'フレームサイズ',
+    tex_drop:'🖼 ドラッグまたはクリック',tex_rotate:'パーティクルと回転',
+    blend_normal:'通常',blend_add:'加算',blend_screen:'スクリーン',blend_multiply:'乗算',
+    capture:'📷 キャプチャ',clear:'🗑 クリア',export_png:'⬇ PNG書き出し',
+    frames_empty:'下のボタンでフレームをキャプチャ',
+    meteor_dir:'流星の方向',rain_dir:'雨の方向',angle:'角度',
+    color_base:'ベースカラー',flame_colors:'炎の色',
+    core:'コア',mid:'中間',outer:'外側',tip:'先端',
+    preview:'プレビュー',ready:'完了 ✓',capturing:'キャプチャ中',
+    frames_count:'フレーム',
+    smoke:'💨 スモーク',fire:'🔥 炎',sparks:'✨ スパーク',explosion:'💥 爆発',
+    rain:'🌧 雨',magic:'🔮 マジック',candle:'🕯 キャンドル',
+    meteors:'☄️ 流星',snow:'❄️ 雪',ocean:'🌊 海',blood:'🩸 血',
+    aura:'🔵 オーラ',waterjet:'💧 ジェット',ringburst:'⭕ リングバースト',magma:'🌋 マグマ',waterfall:'🏔 滝',
+    dir_diag:'↙ 斜め',dir_left:'← 左',dir_down:'↓ 下',dir_right:'↘ 右',
+    dir_vertical:'↓ 垂直',dir_up:'↑ 上',
+  }
+};
+
+let currentLang='es';
+function t(key){return(i18n[currentLang]&&i18n[currentLang][key])||i18n.es[key]||key;}
+
+function setLang(lang){
+  currentLang=lang;
+  // Actualizar todos los elementos con data-i18n
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key=el.getAttribute('data-i18n');
+    // Para labels con spans adentro, preservar el span
+    const span=el.querySelector('span');
+    if(span){el.childNodes[0].textContent=t(key)+' ';}
+    else if(el.tagName==='INPUT'&&el.type==='text'){el.placeholder=t(key);}
+    else{el.textContent=t(key);}
+  });
+  // Actualizar botones de efectos con nombre de efecto
+  document.querySelectorAll('.eb[data-effect]').forEach(btn=>{
+    const k=btn.getAttribute('data-effect');
+    if(t(k))btn.textContent=t(k);
+  });
+  // Actualizar presets de dirección
+  const mp=document.getElementById('meteorDirPanel');
+  const rp=document.getElementById('rainDirPanel');
+  if(mp){
+    const btns=mp.querySelectorAll('.preset-btn');
+    const keys=['dir_diag','dir_left','dir_down','dir_right'];
+    btns.forEach((b,i)=>{if(keys[i])b.textContent=t(keys[i]);});
+  }
+  if(rp){
+    const btns=rp.querySelectorAll('.preset-btn');
+    const rkeys=['dir_vertical','dir_left','dir_right','dir_up'];
+    btns.forEach((b,i)=>{if(rkeys[i])b.textContent=t(rkeys[i]);});
+  }
+  // Actualizar textura drop text
+  const tdrop=document.querySelector('#texDrop div');
+  if(tdrop)tdrop.innerHTML=t('tex_drop')+'<br><span style="font-size:10px;opacity:.6;">PNG, WebP…</span>';
+  // frames empty
+  const fr=document.getElementById('framesRow');
+  if(fr&&fr.children.length===1&&fr.children[0].tagName!=='DIV'){
+    fr.innerHTML='<span style="font-size:11px;color:rgba(255,255,255,.2);padding:0 6px;">'+t('frames_empty')+'</span>';
+  }
+  // status text si está en 0
+  const st=document.getElementById('statusText');
+  if(st&&st.textContent.match(/^0/))st.textContent='0 '+t('frames_count');
+  // Color base label
+  const clabel=document.querySelector('#colorSimple label');
+  if(clabel)clabel.childNodes[0].nodeValue=t('color_base')+' ';
+  // Flame colors label
+  const flabel=document.querySelector('#colorFlame .sec');
+  if(flabel)flabel.textContent=t('flame_colors');
+  // Preview label
+  const pvLabel=document.querySelector('.preview-wrap div');
+  if(pvLabel)pvLabel.textContent=t('preview');
+  // Blend buttons
+  const blends=[['source-over','blend_normal'],['lighter','blend_add'],['screen','blend_screen'],['multiply','blend_multiply']];
+  document.querySelectorAll('.blend-btn').forEach((b,i)=>{if(blends[i])b.textContent=t(blends[i][1]);});
+}
+
+
+</script>
+</body>
+</html>
